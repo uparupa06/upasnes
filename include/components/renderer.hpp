@@ -32,6 +32,9 @@ public:
 		screen_width = width;
 		screen_height = height;
 
+		SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
+		SDL_SetHint(SDL_HINT_JOYSTICK_HIDAPI_SWITCH, "1");
+
 		SDL_Init(SDL_INIT_VIDEO | SDL_INIT_JOYSTICK);
 
 		// Main window
@@ -115,6 +118,20 @@ public:
 		    }
 		}
 
+		int gp_count = 0;
+		SDL_JoystickID* gp_ids = SDL_GetGamepads(&gp_count);
+		gamepad_1 = nullptr;
+		gamepad_2 = nullptr;
+		if (gp_count > 0) {
+			gamepad_1 = SDL_OpenGamepad(gp_ids[0]);
+			if (!gamepad_1) std::cout << "Gamepad 1 open failed\n";
+		}
+		if (gp_count > 1) {
+			gamepad_2 = SDL_OpenGamepad(gp_ids[0]);
+			if (!gamepad_2) std::cout << "Gamepad 2 open failed\n";
+		}
+
+		SDL_free(gp_ids);
 		SDL_free(ids);
 	}
 
@@ -266,7 +283,7 @@ public:
 		}
 	}
 
-	void update_controller(ControllerState& controller, u8& joyl, u8& joyh, bool keyboard = false) {
+	void update_controller(ControllerState& controller, u8& joyl, u8& joyh, SDL_Gamepad* gamepad = nullptr, bool keyboard = false) {
 	    bool up    = controller.axis_y < -AXIS_THRESHOLD;
 	    bool down  = controller.axis_y >  AXIS_THRESHOLD;
 	    bool left  = controller.axis_x < -AXIS_THRESHOLD;
@@ -316,10 +333,35 @@ public:
 				  | (keys[SDL_SCANCODE_LEFT]  << 1)
 				  | (keys[SDL_SCANCODE_RIGHT] << 0);
 	    }
+
+	    if (gamepad) {
+	    	Sint16 ax = SDL_GetGamepadAxis(gamepad, SDL_GAMEPAD_AXIS_LEFTX);
+	    	Sint16 ay = SDL_GetGamepadAxis(gamepad, SDL_GAMEPAD_AXIS_LEFTY);
+	    	int deadzone = 8000;
+	    	up    = (ay < -deadzone);
+	    	down  = (ay > deadzone);
+	    	left  = (ax < -deadzone);
+	    	right = (ax > deadzone);
+
+	    	joyl |= (SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_EAST)           << 7)  // A
+	              | (SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_NORTH)          << 6)  // X
+	              | (SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER)  << 5)  // L
+	              | (SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER) << 4); // R
+
+	        joyh |= (SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_SOUTH)    << 7)  // B
+			      | (SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_WEST)     << 6)  // Y
+			      | (SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_BACK)     << 5)  // Select
+				  | (SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_START)    << 4)  // Start
+				  | ( (up || SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_DPAD_UP) )       << 3)  // D-Pad
+				  | ( (down || SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_DPAD_DOWN) )   << 2)
+				  | ( (left || SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_DPAD_LEFT) )   << 1)
+				  | ( (right || SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_DPAD_RIGHT) ) << 0);
+	    }
 	}
 
 	void loop() {
 		SDL_Event event;
+		SDL_UpdateGamepads();
 		while (SDL_PollEvent(&event)) {
 		    switch (event.type) {
 		    case SDL_EVENT_QUIT:
@@ -368,8 +410,8 @@ public:
 
 	    const bool* keys = SDL_GetKeyboardState(nullptr);
 		
-		update_controller(controllers[0], joy1l, joy1h, true);
-		update_controller(controllers[1], joy2l, joy2h);
+		update_controller(controllers[0], joy1l, joy1h, gamepad_1, true);
+		update_controller(controllers[1], joy2l, joy2h, gamepad_2);
 
 	}
 
@@ -381,6 +423,14 @@ public:
 		    }
 		}
 
+		if (gamepad_1) {
+			SDL_CloseGamepad(gamepad_1);
+			gamepad_1 = nullptr;
+		}
+		if (gamepad_2) {
+			SDL_CloseGamepad(gamepad_2);
+			gamepad_2 = nullptr;
+		}
 		if (texture) {
 			SDL_DestroyTexture(texture);
 			texture = nullptr;
@@ -456,8 +506,8 @@ private:
 	static constexpr int oam_view_height = 8  * oam_cell_size;
 
 	bool closed = true;
-	u8 joy1l, joy1h = 0x00;
-	u8 joy2l, joy2h = 0x00;
+	u8 joy1l = 0x00, joy1h = 0x00;
+	u8 joy2l = 0x00, joy2h = 0x00;
 
 	SDL_Joystick* joysticks[2] = { nullptr, nullptr };
 	ControllerState controllers[2];
@@ -472,5 +522,12 @@ private:
 	int screen_width;
 	int screen_height;
 	int scale;
+
+	// For Switch controller
+	bool gamepad_enabled, gamepad_connected;
+	SDL_JoystickID* gamepads = nullptr;
+	SDL_JoystickID gamepad_id;
+	SDL_Gamepad* gamepad_1 = nullptr;
+	SDL_Gamepad* gamepad_2 = nullptr;
 };
 

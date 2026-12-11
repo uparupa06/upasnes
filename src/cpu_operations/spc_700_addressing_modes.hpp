@@ -1,16 +1,16 @@
 // Placing this here for better organisation, compared to Ricoh 5A22 CPU code
 
 #define IMMEDIATE_DATA_TO_DIRECT_PAGE_D_READ_MODIFY_WRITE_START \
-	MakeHandler(SPC700Functions::IncrementPC), \
-	MakeHandler(SPC700Functions::Read<ReadFrom::PC, ReadTo::Operand0>), \
-	MakeHandler(SPC700Functions::IncrementPC), \
-	MakeHandler(SPC700Functions::Read<ReadFrom::PC, ReadTo::Operand>), \
-	MakeHandler(SPC700Functions::IncrementPC<SubFunc::SetSubFunc>), \
-	MakeHandler(SPC700Functions::Read<ReadFrom::Address, ReadTo::Operand1>),
+	MakeHandler<SPC700>(SPC700Functions::IncrementPC), \
+	MakeHandler<SPC700>(SPC700Functions::Read<ReadFrom::PC, ReadTo::Operand0>), \
+	MakeHandler<SPC700>(SPC700Functions::IncrementPC), \
+	MakeHandler<SPC700>(SPC700Functions::Read<ReadFrom::PC, ReadTo::Operand>), \
+	MakeHandler<SPC700>(SPC700Functions::IncrementPC<SubFunc::SetSubFunc>), \
+	MakeHandler<SPC700>(SPC700Functions::Read<ReadFrom::Address, ReadTo::Operand1>),
 #define IMMEDIATE_DATA_TO_DIRECT_PAGE_D_READ_MODIFY_WRITE_END \
-	MakeHandler(SPC700Functions::Write<WriteValue::Operand0, WriteTo::Address>), \
-	MakeHandler(SPC700Functions::NOP), \
-	MakeHandler(SPC700Functions::Next)
+	MakeHandler<SPC700>(SPC700Functions::Write<WriteValue::Operand0, WriteTo::Address>), \
+	MakeHandler<SPC700>(SPC700Functions::NOP), \
+	MakeHandler<SPC700>(SPC700Functions::Next)
 
 
 // Addressing modes

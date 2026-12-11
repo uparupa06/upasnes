@@ -4,7 +4,7 @@
 #include <iostream>
 #include <algorithm>
 
-constexpr bool NO_THROTTLING = false;
+constexpr bool NO_THROTTLING = true;
 
 SNES::SNES() : master_cycle(0) {
 	// Create component and link to Bus
@@ -73,23 +73,24 @@ void SNES::tick_snes() {
 }
 
 void SNES::sync_to_superfx() {
-	i64 coprocessor_cycle = bus->get_coprocessor_cycle();
-	while (master_cycle < coprocessor_cycle) {
-		i64 cpu_cycle = ricoh_5a22->get_cycle();
-		i64 ppu_cycle = ppu->get_cycle();
-		i64 spc_cycle = spc_700->get_cycle();
+	i64 cpu_cycle = ricoh_5a22->get_cycle();
+	i64 ppu_cycle = ppu->get_cycle();
+	i64 spc_cycle = spc_700->get_cycle();
 		
-		coprocessor_cycle = bus->get_coprocessor_cycle();
+	while (master_cycle < bus->get_coprocessor_cycle()) {
 		
 		if (spc_cycle <= cpu_cycle && spc_cycle <= ppu_cycle) {
 			spc_700->tick_component();
+			spc_cycle = spc_700->get_cycle();
 		} else if (cpu_cycle <= ppu_cycle) {
 			ricoh_5a22->tick_component();
+			cpu_cycle = ricoh_5a22->get_cycle();
 		} else {
 			ppu->tick_component();
+			ppu_cycle = ppu->get_cycle();
 		}
 		
-		master_cycle = std::min({ ricoh_5a22->get_cycle(), spc_700->get_cycle(), ppu->get_cycle() });
+		master_cycle = std::min({ cpu_cycle, spc_cycle, ppu_cycle });
 	}
 }
 

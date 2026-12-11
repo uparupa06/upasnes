@@ -59,6 +59,10 @@ void Ricoh5A22::poll_interrupts() {
 		was_interrupt = true;
 		waiting = false;
 		interrupt_type = true;
+	} else if (waiting && (hv_irq_pending || superfx_irq_pending)) {
+		waiting = false;
+		BufferOpCode = read((static_cast<u32>(regs.PB) << 16) | regs.PC);
+		instruction_cycle = 0;
 	}
 }
 

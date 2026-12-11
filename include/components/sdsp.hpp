@@ -135,6 +135,7 @@ public:
 			gain_mode = (gain >> 5) & 0x03;
 			gain_value = gain & 0x1F;
 
+			envelope_state = EnvelopeState::DIRECT;
 			envelope = 0x0;
 		}
 	}

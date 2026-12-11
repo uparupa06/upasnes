@@ -35,9 +35,9 @@ bool AudioBuffer::push(const StereoSample& sample) {
 
 void AudioBuffer::audio_callback(void* userdata, SDL_AudioStream* stream, int additional_amount, int total_amount) {
 	AudioBuffer* audio = static_cast<AudioBuffer*>(userdata);
-	const int sample_count = std::min<int>(additional_amount / sizeof(StereoSample), 512);
+	const int sample_count = std::min<int>(additional_amount / sizeof(StereoSample), 4096);
 
-	std::array<StereoSample, 512> samples;
+	std::array<StereoSample, 4096> samples;
 
 	static int callback_count = 0;
 	static long total_requested = 0;

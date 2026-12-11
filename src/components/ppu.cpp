@@ -572,9 +572,14 @@ void PPU::render_obj_scanline(ObjectLayer& obj) {
 		}
 	}
 
-	obj.main_scanline = obj.scanline;
-	obj.sub_scanline = obj.scanline;
+	if (obj.main_screen) {
+		obj.main_scanline = obj.scanline;
+	}
 
+	if (obj.sub_screen) {
+		obj.sub_scanline = obj.scanline;
+	}
+	
 	if (obj.windows_on_subscreen) {
 		window_mask(obj.sub_scanline, obj.window1_enabled, obj.window2_enabled, obj.window1_inverted, obj.window2_inverted, obj.mask_logic, obj.enable_colour_math);
 	}
@@ -692,15 +697,17 @@ void PPU::composite(std::array<Pixel, 512>& final_scanline) {
 
 	bool has_bg4 = (bg_mode == 0);
 
+	const int step = hires_mode ? 1 : 2;
+
 	std::array<bool, 512> cm_window;
 	if (col.window1_enabled || col.window2_enabled) {
-		for (int dot = 0; dot < 512; dot++) {
+		for (int dot = 0; dot < 512; dot += step) {
 			u16 screen_x = hires_mode ? dot : (dot >> 1);
 			cm_window[dot] = is_colour_math_window(screen_x);
 		}
 	}
 
-	for (int dot = 0; dot < 512; dot++) {
+	for (int dot = 0; dot < 512; dot += step) {
 		Pixel* winner = nullptr;
 
 		auto consider = [&winner](bool enabled, Pixel& px) {
@@ -719,26 +726,35 @@ void PPU::composite(std::array<Pixel, 512>& final_scanline) {
 
 		Pixel main_screen_px = winner ? *winner : main_default_pixel;
 
-		winner = nullptr;
-
-		consider(bg1.sub_screen, bg1.sub_scanline[dot]);
-		consider(bg2.sub_screen, bg2.sub_scanline[dot]);
-		consider(bg3.sub_screen, bg3.sub_scanline[dot]);
-		if (has_bg4) { consider(bg4.sub_screen, bg4.sub_scanline[dot]); }
-		consider(obj.sub_screen, obj.sub_scanline[dot]);
-
-		Pixel sub_screen_px = winner ? *winner : sub_default_pixel;
-		bool sub_is_backdrop = (winner == nullptr);
-
 		bool is_window = false;
 		if (col.window1_enabled || col.window2_enabled) {
 			is_window = cm_window[dot];
 		}
-		bool main_forced_black = resolve_main_screen_px(main_screen_px, is_window);
-		resolve_sub_screen_px(sub_screen_px, is_window);
+		bool main_forced_blank = resolve_main_screen_px(main_screen_px, is_window);
 
-		bool ignore_half = main_forced_black || (col.addend && sub_is_backdrop);
-		final_scanline[dot] = colour_math(main_screen_px, sub_screen_px, ignore_half);
+		if (!main_screen_px.colour_math) {
+			final_scanline[dot] = main_screen_px;
+		} else {
+			winner = nullptr;
+
+			consider(bg1.sub_screen, bg1.sub_scanline[dot]);
+			consider(bg2.sub_screen, bg2.sub_scanline[dot]);
+			consider(bg3.sub_screen, bg3.sub_scanline[dot]);
+			if (has_bg4) { consider(bg4.sub_screen, bg4.sub_scanline[dot]); }
+			consider(obj.sub_screen, obj.sub_scanline[dot]);
+
+			Pixel sub_screen_px = winner ? *winner : sub_default_pixel;
+			bool sub_is_backdrop = (winner == nullptr);
+
+			resolve_sub_screen_px(sub_screen_px, is_window);
+
+			bool ignore_half = main_forced_blank || (col.addend && sub_is_backdrop);
+			final_scanline[dot] = colour_math(main_screen_px, sub_screen_px, ignore_half);
+		}
+
+		if (!hires_mode) {
+			final_scanline[dot + 1] = final_scanline[dot];
+		}
 	}
 }
 
@@ -854,7 +870,6 @@ void PPU::render_scanline() {
 	}
 
 	std::array<Pixel, 512> final_scanline;
-	composite(final_scanline);
 	
 	int idx1 = screen_width * (2 * vcounter);
 	int idx2 = screen_width * ((2 * vcounter) + 1);
@@ -867,6 +882,8 @@ void PPU::render_scanline() {
 
 		return;
 	}
+
+	composite(final_scanline);
 
 	for (const auto& px : final_scanline) {
 		u32 rgba = convert_to_rgba(px.colour);
