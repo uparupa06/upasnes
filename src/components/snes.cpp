@@ -4,7 +4,7 @@
 #include <iostream>
 #include <algorithm>
 
-constexpr bool NO_THROTTLING = true;
+constexpr bool NO_THROTTLING = false;
 
 SNES::SNES() : master_cycle(0) {
 	// Create component and link to Bus
