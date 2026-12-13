@@ -52,6 +52,10 @@ public:
 		has_superfx = true;
 	}
 
+	void set_has_dsp() {
+		has_dsp = true;
+	}
+
 	std::vector<u8> get_gpram();
 
 	void connect_superfx(SuperFX* superfx) {
@@ -75,6 +79,7 @@ protected:
 	SuperFX* superfx = nullptr;
 
 	bool has_superfx = false;
+	bool has_dsp = false;
 
 private:
 

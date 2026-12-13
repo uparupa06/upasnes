@@ -27,66 +27,68 @@ constexpr HardwareDatabaseEntry BuildDatabaseEntry(u8 gc0 = 0, u8 gc1 = 0, u8 gc
 	return hde;
 }
 
-constexpr std::array<HardwareDatabaseEntry, 11> hardware_database_entries = {
+// (Game code) (Checksum) (Complement)
+constexpr std::array<HardwareDatabaseEntry, 36> hardware_database_entries = {
 	// SuperFX MARIO Games
-	/* Star Fox */                                    BuildDatabaseEntry(0xFF, 0xFF, 0xFF, 0xFF, 0xAB12, 0x54ED, Coprocessor::SuperFX, DSPRevision::None, SuperFXRevision::MARIO, SA1Revision::None, SDD1Revision::None),
-	/* Star Fox (Competitive Edition)*/               BuildDatabaseEntry(0xFF, 0xFF, 0xFF, 0xFF, 0xAEA1, 0x515E, Coprocessor::SuperFX, DSPRevision::None, SuperFXRevision::MARIO, SA1Revision::None, SDD1Revision::None),
+	/* Star Fox */                                      BuildDatabaseEntry(0xFF, 0xFF, 0xFF, 0xFF, 0xAB12, 0x54ED, Coprocessor::SuperFX, DSPRevision::None, SuperFXRevision::MARIO, SA1Revision::None, SDD1Revision::None),
+	/* Star Fox (Competitive Edition)*/                 BuildDatabaseEntry(0xFF, 0xFF, 0xFF, 0xFF, 0xAEA1, 0x515E, Coprocessor::SuperFX, DSPRevision::None, SuperFXRevision::MARIO, SA1Revision::None, SDD1Revision::None),
 	
 	// SuperFX GSU1 Games
-	/* Dirt Racer */                                  BuildDatabaseEntry(0x41, 0x44, 0x49, 0x50, 0xA1DC, 0x5E23, Coprocessor::SuperFX, DSPRevision::None, SuperFXRevision::GSU1, SA1Revision::None, SDD1Revision::None),
-	/* Dirt Trax FX */                                BuildDatabaseEntry(0x41, 0x46, 0x39, 0x45, 0x8DC1, 0x723E, Coprocessor::SuperFX, DSPRevision::None, SuperFXRevision::GSU1, SA1Revision::None, SDD1Revision::None),
-	/* Stunt Race FX */                               BuildDatabaseEntry(0x43, 0x51, 0x20, 0x20, 0xD7C8, 0x2837, Coprocessor::SuperFX, DSPRevision::None, SuperFXRevision::GSU1, SA1Revision::None, SDD1Revision::None),
-	/* Vortex */                                      BuildDatabaseEntry(0x34, 0x56, 0x20, 0x20, 0x4DBF, 0xB240, Coprocessor::SuperFX, DSPRevision::None, SuperFXRevision::GSU1, SA1Revision::None, SDD1Revision::None),
-	/* Powerslide */                                  BuildDatabaseEntry(0xFF, 0xFF, 0xFF, 0xFF, 0x0000, 0xFFFF, Coprocessor::SuperFX, DSPRevision::None, SuperFXRevision::GSU1, SA1Revision::None, SDD1Revision::None),
+	/* Dirt Racer */                                    BuildDatabaseEntry(0x41, 0x44, 0x49, 0x50, 0xA1DC, 0x5E23, Coprocessor::SuperFX, DSPRevision::None, SuperFXRevision::GSU1, SA1Revision::None, SDD1Revision::None),
+	/* Dirt Trax FX */                                  BuildDatabaseEntry(0x41, 0x46, 0x39, 0x45, 0x8DC1, 0x723E, Coprocessor::SuperFX, DSPRevision::None, SuperFXRevision::GSU1, SA1Revision::None, SDD1Revision::None),
+	/* Stunt Race FX */                                 BuildDatabaseEntry(0x43, 0x51, 0x20, 0x20, 0xD7C8, 0x2837, Coprocessor::SuperFX, DSPRevision::None, SuperFXRevision::GSU1, SA1Revision::None, SDD1Revision::None),
+	/* Vortex */                                        BuildDatabaseEntry(0x34, 0x56, 0x20, 0x20, 0x4DBF, 0xB240, Coprocessor::SuperFX, DSPRevision::None, SuperFXRevision::GSU1, SA1Revision::None, SDD1Revision::None),
+	/* Powerslide */                                    BuildDatabaseEntry(0xFF, 0xFF, 0xFF, 0xFF, 0x0000, 0xFFFF, Coprocessor::SuperFX, DSPRevision::None, SuperFXRevision::GSU1, SA1Revision::None, SDD1Revision::None),
 	
 	// SuperFX GSU2 Games
-	/* Doom */                                        BuildDatabaseEntry(0x41, 0x44, 0x38, 0x45, 0xB564, 0x4A9B, Coprocessor::SuperFX, DSPRevision::None, SuperFXRevision::GSU2, SA1Revision::None, SDD1Revision::None),
-	/* Yoshi's Island */                              BuildDatabaseEntry(0x59, 0x49, 0x20, 0x20, 0x132C, 0xECD3, Coprocessor::SuperFX, DSPRevision::None, SuperFXRevision::GSU2SP1, SA1Revision::None, SDD1Revision::None),
-	/* Winter Gold */                                 BuildDatabaseEntry(0x41, 0x58, 0x53, 0x50, 0x9D87, 0x6278, Coprocessor::SuperFX, DSPRevision::None, SuperFXRevision::GSU2, SA1Revision::None, SDD1Revision::None),
-	/* Star Fox 2 */                                  BuildDatabaseEntry(0x53, 0x54, 0x32, 0x4A, 0x5F3F, 0xA0C0, Coprocessor::SuperFX, DSPRevision::None, SuperFXRevision::GSU2, SA1Revision::None, SDD1Revision::None)
+	/* Doom */                                          BuildDatabaseEntry(0x41, 0x44, 0x38, 0x45, 0xB564, 0x4A9B, Coprocessor::SuperFX, DSPRevision::None, SuperFXRevision::GSU2, SA1Revision::None, SDD1Revision::None),
+	/* Yoshi's Island */                                BuildDatabaseEntry(0x59, 0x49, 0x20, 0x20, 0x132C, 0xECD3, Coprocessor::SuperFX, DSPRevision::None, SuperFXRevision::GSU2SP1, SA1Revision::None, SDD1Revision::None),
+	/* Winter Gold */                                   BuildDatabaseEntry(0x41, 0x58, 0x53, 0x50, 0x9D87, 0x6278, Coprocessor::SuperFX, DSPRevision::None, SuperFXRevision::GSU2, SA1Revision::None, SDD1Revision::None),
+	/* Star Fox 2 */                                    BuildDatabaseEntry(0x53, 0x54, 0x32, 0x4A, 0x5F3F, 0xA0C0, Coprocessor::SuperFX, DSPRevision::None, SuperFXRevision::GSU2, SA1Revision::None, SDD1Revision::None),
 
 	// DSP-1/DSP-1A Games
 
-	// Ace Wo Nerae! 3D Tennis
-	// Armored Trooper Votoms: The Battling Road
-	// Battle Racers
-	// Bike Daisuki! Hashiriya Kon - Rider's Spirits 
-	// Final Stretch
-	// Korean League / Hanguk Pro Yagu
-	// Lock-On / Super Air Diver
-	// Michael Andretti's Indy Car Challenge
-	// Pilotwings
-	// Shutokou Battle '94: K.T. Drift King
-	// Shutokou Battle 2 : Drift King K.T. & M.B.
-	// Super 3D Baseball
-	// Super Air Diver 2
-	// Super Bases Loaded 2
-	// Super F1 Circus Gaiden
-	// Super Mario Kart (DSP-1 Version)
-	// Suzuka 8 Hours
-	// Touge Densetsu: Saisoku Battle
+	/* Ace Wo Nerae! 3D Tennis */                       BuildDatabaseEntry(0x00, 0x00, 0x00, 0x00, 0x5672, 0xA98D, Coprocessor::DSP, DSPRevision::DSP1, SuperFXRevision::None, SA1Revision::None, SDD1Revision::None),
+	/* Armored Trooper Votoms: The Battling Road */     BuildDatabaseEntry(0x00, 0x00, 0x00, 0x00, 0x3858, 0xC7A7, Coprocessor::DSP, DSPRevision::DSP1, SuperFXRevision::None, SA1Revision::None, SDD1Revision::None),
+	/* Bike Daisuki! Hashiriya Kon - Rider's Spirits */ BuildDatabaseEntry(0x41, 0x52, 0x53, 0x4A, 0x6070, 0x9F8F, Coprocessor::DSP, DSPRevision::DSP1, SuperFXRevision::None, SA1Revision::None, SDD1Revision::None),
+	/* Final Stretch */                                 BuildDatabaseEntry(0x00, 0x00, 0x00, 0x00, 0x646E, 0x9B91, Coprocessor::DSP, DSPRevision::DSP1, SuperFXRevision::None, SA1Revision::None, SDD1Revision::None),
+	/* Korean League / Hanguk Pro Yagu */               BuildDatabaseEntry(0x00, 0x00, 0x00, 0x00, 0x2485, 0xDB7A, Coprocessor::DSP, DSPRevision::DSP1, SuperFXRevision::None, SA1Revision::None, SDD1Revision::None),
+	/* Lock-On / Super Air Diver */                     BuildDatabaseEntry(0xEA, 0xAB, 0xAA, 0xEA, 0xA185, 0x5E7A, Coprocessor::DSP, DSPRevision::DSP1, SuperFXRevision::None, SA1Revision::None, SDD1Revision::None),
+	/* Michael Andretti's Indy Car Challenge */         BuildDatabaseEntry(0x00, 0x00, 0x00, 0x00, 0x9CF9, 0x6306, Coprocessor::DSP, DSPRevision::DSP1, SuperFXRevision::None, SA1Revision::None, SDD1Revision::None),
+	/* Pilotwings */                                    BuildDatabaseEntry(0x00, 0x00, 0x00, 0x00, 0x3163, 0xCE9C, Coprocessor::DSP, DSPRevision::DSP1, SuperFXRevision::None, SA1Revision::None, SDD1Revision::None),
+	/* Shutokou Battle '94: K.T. Drift King */          BuildDatabaseEntry(0x00, 0x00, 0x00, 0x00, 0x2A6B, 0xD594, Coprocessor::DSP, DSPRevision::DSP1, SuperFXRevision::None, SA1Revision::None, SDD1Revision::None),
+	/* Shutokou Battle 2 : Drift King K.T. & M.B. */    BuildDatabaseEntry(0x41, 0x53, 0x58, 0x4A, 0x82D5, 0x7D2A, Coprocessor::DSP, DSPRevision::DSP1, SuperFXRevision::None, SA1Revision::None, SDD1Revision::None),
+	/* Super 3D Baseball */                             BuildDatabaseEntry(0x00, 0x00, 0x00, 0x00, 0x8BD6, 0x7429, Coprocessor::DSP, DSPRevision::DSP1, SuperFXRevision::None, SA1Revision::None, SDD1Revision::None),
+	/* Super Air Diver 2 */                             BuildDatabaseEntry(0x41, 0x41, 0x44, 0x4A, 0xBEC2, 0x413D, Coprocessor::DSP, DSPRevision::DSP1, SuperFXRevision::None, SA1Revision::None, SDD1Revision::None),
+	/* Super Bases Loaded 2 */                          BuildDatabaseEntry(0x00, 0x00, 0x00, 0x00, 0x5971, 0xA68E, Coprocessor::DSP, DSPRevision::DSP1, SuperFXRevision::None, SA1Revision::None, SDD1Revision::None),
+	/* Super F1 Circus Gaiden */                        BuildDatabaseEntry(0x41, 0x4E, 0x34, 0x4A, 0x587F, 0xA780, Coprocessor::DSP, DSPRevision::DSP1, SuperFXRevision::None, SA1Revision::None, SDD1Revision::None),
+	/* Suzuka 8 Hours */                                BuildDatabaseEntry(0xFF, 0xFF, 0xFF, 0xFF, 0x3706, 0xC8F9, Coprocessor::DSP, DSPRevision::DSP1, SuperFXRevision::None, SA1Revision::None, SDD1Revision::None),
+	/* Touge Densetsu: Saisoku Battle */                BuildDatabaseEntry(0x41, 0x43, 0x51, 0x4A, 0xC657, 0x39A8, Coprocessor::DSP, DSPRevision::DSP1, SuperFXRevision::None, SA1Revision::None, SDD1Revision::None), // MIGHT NOT NEED THE CHIP
+	/* Super Mario Kart (DSP-1 Version) */              BuildDatabaseEntry(0x00, 0x00, 0x00, 0x00, 0xEB44, 0x14BB, Coprocessor::DSP, DSPRevision::DSP1, SuperFXRevision::None, SA1Revision::None, SDD1Revision::None),
 
-	// DSP-1B Games
-	// Ballz 3D, 3 Jigen Kakutou Ballz
-	// Super Mario Kart (DSP-1B Version)
+	// DSP-1B Games 
+	/* Ballz 3D, 3 Jigen Kakutou Ballz */               BuildDatabaseEntry(0x41, 0x42, 0x5A, 0x45, 0x155E, 0xEAA1, Coprocessor::DSP, DSPRevision::DSP1B, SuperFXRevision::None, SA1Revision::None, SDD1Revision::None),
+	/* Super Mario Kart (DSP-1B Version) */             BuildDatabaseEntry(0x00, 0x00, 0x00, 0x00, 0x8A23, 0x75DC, Coprocessor::DSP, DSPRevision::DSP1B, SuperFXRevision::None, SA1Revision::None, SDD1Revision::None),
 
 	// DSP-2 Games
-	// Dungeon Master
+	/* Dungeon Master */                                BuildDatabaseEntry(0x00, 0x00, 0x00, 0x00, 0x875D, 0x78A2, Coprocessor::DSP, DSPRevision::DSP2, SuperFXRevision::None, SA1Revision::None, SDD1Revision::None),
 
 	// DSP-3 Games
-	// SD Gundam GX
+	/* SD Gundam GX */                                  BuildDatabaseEntry(0x2E, 0x8E, 0xFB, 0xBC, 0x3888, 0xC777, Coprocessor::DSP, DSPRevision::DSP3, SuperFXRevision::None, SA1Revision::None, SDD1Revision::None),
+
+	// THESE GAMES ARE NOT HAVING THEIR COPROCESSOR DETECTED?
 
 	// DSP-4 Games
-	// Top Gear 3000
-	
+	/* Top Gear 3000 */                                 BuildDatabaseEntry(0x41, 0x33, 0x54, 0x45, 0x5327, 0xACD8, Coprocessor::DSP, DSPRevision::DSP4, SuperFXRevision::None, SA1Revision::None, SDD1Revision::None),
+
 	// ST010 Games
-	// F1 Race of Champions / Exhaust Heat II
+	/* F1 Race of Champions / Exhaust Heat II */        BuildDatabaseEntry(0x00, 0x00, 0x00, 0x00, 0xC0E9, 0x3F16, Coprocessor::DSP, DSPRevision::ST010, SuperFXRevision::None, SA1Revision::None, SDD1Revision::None),
 
 	// STO11 Games
-	// Hayazashi Nidan Morita Shogi
+	/* Hayazashi Nidan Morita Shogi */                  BuildDatabaseEntry(0x00, 0x00, 0x00, 0x00, 0xAEA7, 0x5158, Coprocessor::DSP, DSPRevision::ST011, SuperFXRevision::None, SA1Revision::None, SDD1Revision::None),
 
 	// ST018 Games
-	// Hayazashi Nidan Morita Shogi 2
+	/* Hayazashi Nidan Morita Shogi 2 */                BuildDatabaseEntry(0x41, 0x32, 0x4D, 0x4A, 0xDE70, 0x218F, Coprocessor::DSP, DSPRevision::ST018, SuperFXRevision::None, SA1Revision::None, SDD1Revision::None)
 };
 
 const HardwareDatabaseEntry* find_hardware_database_entry(const CartridgeHeader& h) {
@@ -99,6 +101,12 @@ const HardwareDatabaseEntry* find_hardware_database_entry(const CartridgeHeader&
 }
 
 Coprocessor detect_coprocessor(const CartridgeHeader& h) {
+	if (const auto* entry = find_hardware_database_entry(h)) {
+		if (entry->coprocessor != Coprocessor::None) {
+			return entry->coprocessor;
+		}
+	}
+
 	switch (h.cartridge_type & 0xF0) {
 	case 0x00: {
 		if (h.cartridge_type >= 0x03 && h.cartridge_type <= 0x0F) {
@@ -425,7 +433,18 @@ const char* dsp_revision_to_string(DSPRevision revision)
 
 	case DSPRevision::DSP4:
 		return "DSP4";
+
+	case DSPRevision::ST010:
+		return "ST010";
+
+	case DSPRevision::ST011:
+		return "ST011";
+
+	case DSPRevision::ST018:
+		return "ST018";
 	}
+
+
 
 	return "Unknown";
 }

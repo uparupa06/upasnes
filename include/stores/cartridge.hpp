@@ -112,12 +112,19 @@ public:
 	}
 
 	u8 read(SNESAddress address) override {
+		address_bus = address;
+		
 		if (hardware.coprocessor == Coprocessor::SuperFX) {
 			if (superfx.handles(address)) {
 				return superfx.snes_side_read(address);
 			}
 		}
-		address_bus = address;
+		if (hardware.coprocessor == Coprocessor::DSP) {
+			if (dsp.handles(address)) {
+				return dsp.snes_read(address);
+			}
+		}
+		
 		return std::visit(
 		    [&](auto& m)
 		    {
@@ -136,13 +143,21 @@ public:
 	}
 
 	void write(SNESAddress address, u8 value) override {
+		address_bus = address;
+		
 		if (hardware.coprocessor == Coprocessor::SuperFX) {
 			if (superfx.handles(address)) {
 				superfx.snes_side_write(address, value);
 				return;
 			}
 		}
-		address_bus = address;
+		if (hardware.coprocessor == Coprocessor::DSP) {
+			if (dsp.handles(address)) {
+				dsp.snes_write(address, value);
+				return;
+			}
+		}
+		
 		std::visit(
 	        [&](auto& m)
 	        {
@@ -268,16 +283,17 @@ public:
 		    );
 		}
 
+
 		switch (best->mapper) {
-		case MapperType::LoROM:
-			mapper = LoROM{};
-			break;
-		case MapperType::HiROM:
-			mapper = HiROM{};
-			break;
-		case MapperType::ExHiROM:
-			mapper = ExHiROM{};
-			break;
+			case MapperType::LoROM:
+				mapper = LoROM{};
+				break;
+			case MapperType::HiROM:
+				mapper = HiROM{};
+				break;
+			case MapperType::ExHiROM:
+				mapper = ExHiROM{};
+				break;
 		}
 
 		header = best->h;
@@ -309,12 +325,27 @@ public:
 			superfx.set_mapper_type(best->mapper == MapperType::HiROM);
 			superfx.connect_cpu(cpu);
 			std::visit(
-		    [&](auto& m)
-		    {
-		        m.set_has_superfx();
-		    },
-		    mapper
-		);
+			    [&](auto& m)
+			    {
+			        m.set_has_superfx();
+			    },
+			    mapper
+			);
+		}
+
+		if (hardware.coprocessor == Coprocessor::DSP) {
+			dsp.set_revision(hardware.dsp_revision);
+			dsp.set_mapper_type(best->mapper == MapperType::HiROM);
+			dsp.set_has_sram(header.ram_size != 0);
+			dsp.connect_cpu(cpu);
+			std::visit(
+				[&](auto& m)
+				{
+					m.set_has_dsp();
+				},
+				mapper
+			);
+			dsp.build_dsp(header.checksum, header.complement);
 		}
 
 		is_fastrom_cartridge = (header.map_mode & 0x10) != 0;
@@ -407,6 +438,9 @@ public:
 		if (hardware.coprocessor == Coprocessor::SuperFX) {
 			superfx.tick_component();
 		}
+		if (hardware.coprocessor == Coprocessor::DSP) {
+			dsp.tick_component();
+		}
 	}
 
 	bool has_coprocessor() {
@@ -416,6 +450,9 @@ public:
 	i64 get_coprocessor_cycle() {
 		if (hardware.coprocessor == Coprocessor::SuperFX) {
 			return superfx.get_coprocessor_cycle();
+		}
+		if (hardware.coprocessor == Coprocessor::DSP) {
+			return dsp.get_coprocessor_cycle();
 		}
 		return 0;
 	}
@@ -457,4 +494,5 @@ private:
 	SNESAddress address_bus;
 	Ricoh5A22* ricoh_5a22 = nullptr;
 	SuperFX superfx;
+	DSP dsp;
 };

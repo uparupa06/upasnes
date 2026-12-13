@@ -16,6 +16,21 @@ void set_hi(u16& val, u8 hi) {
    val = (hi << 8) | (get_lo(val));
 }
 
+u8 get_bit(u32 word, u8 bit) {
+   return (word >> bit) & 1;
+}
+
+u32 extract_bits(u32 word, u8 start, u8 end) {
+   if (end < start) {
+      return extract_bits(word, end, start);
+   }
+
+   u32 width = end - start + 1;
+   u32 mask = (width >= 32) ? 0xFFFFFFFF : ((1u << width) - 1u);
+
+   return (word >> start) & mask;
+}
+
 Region region_from_header_byte(u8 code) {
    switch (code) {
       case 0x00:

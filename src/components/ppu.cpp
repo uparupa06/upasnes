@@ -44,8 +44,11 @@ void PPU::window_mask(std::array<Pixel, 512>& scanline, bool window1_enabled, bo
 
 // Note: tile caching cannot apply here
 Pixel PPU::fetch_mode7_pixel(BG& bg, u16 xcounter) {
-	int screen_x = xcounter;
+	int screen_x = mode7.horizontal_flip ? 255 - xcounter : xcounter;
 	int screen_y = vcounter - 1;
+	if (mode7.vertical_flip) {
+		screen_y = 255 - screen_y;
+	}
 
 	int rel_x = screen_x + mode7.m7hofs - mode7.m7x;
 	int rel_y = screen_y + mode7.m7vofs - mode7.m7y;
@@ -55,6 +58,8 @@ Pixel PPU::fetch_mode7_pixel(BG& bg, u16 xcounter) {
 
 	source_x += mode7.m7x;
 	source_y += mode7.m7y;
+
+	bool out_of_bounds = ((source_x | source_y) & ~0x3FF) != 0;
 
 	source_x = source_x & 0x3FF;
 	source_y = source_y & 0x3FF;
@@ -68,9 +73,17 @@ Pixel PPU::fetch_mode7_pixel(BG& bg, u16 xcounter) {
 	u32 tile_index = (tile_x + (tile_y * 128)) & 0x3FFF;
 	u8 tile_number = get_lo(vram.data[tile_index]);
 
+	if (out_of_bounds && mode7.tilemap_repeat && mode7.non_tilemap_fill) {
+		tile_number = 0;
+	}
+
 	u32 pixel_offset = (pixel_y * 8) + pixel_x;
 	u32 char_word_addr = ((tile_number * 64) + pixel_offset) & 0x3FFF;
 	u8 colour = get_hi(vram.data[char_word_addr]);
+
+	if (out_of_bounds && mode7.tilemap_repeat && !mode7.non_tilemap_fill) {
+		colour = 0;
+	}
 
 	bool extbg_priority = false;
 	if (bg.layer == 2 && extbg_mode) {

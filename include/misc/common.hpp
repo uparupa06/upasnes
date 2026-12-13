@@ -83,6 +83,8 @@ inline u8 get_hi(u16 word) {
 
 u8 set_bit(u8 byte, u8 bit);
 u8 clear_bit(u8 byte, u8 bit);
+u8 get_bit(u32 word, u8 bit);
+u32 extract_bits(u32 word, u8 start, u8 end);
 
 void set_lo(u16& val, u8 lo);
 void set_hi(u16& val, u8 hi);
