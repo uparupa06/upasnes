@@ -22,7 +22,9 @@ enum class DSPRevision {
 	ST018 // Uses ARM
 };
 
-constexpr i64 DSP_CLOCK = 7600000;
+constexpr i64 DSP_CLOCK   = 7600000;
+constexpr i64 ST010_CLOCK = 10000000;
+constexpr i64 ST011_CLOCK = 15000000;
 
 class Ricoh5A22;
 
@@ -121,12 +123,23 @@ public:
 		return ((!has_sram && bank >= 0x30 && bank <= 0x3F) || (has_sram && bank >= 0x20 && bank <= 0x3F)) && offset >= 0xC000 && offset <= 0xFFFF;
 	}
 
+	bool is_ST_RAM(SNESAddress address) {
+		uint8_t bank = address.bank & 0x7F;
+		uint16_t offset = address.offset;
+
+		return (revision == DSPRevision::ST010 || revision == DSPRevision::ST011) && (bank >= 0x68 && bank <= 0x6F) && offset <= 0x0FFF;
+	}
+
 	bool handles(SNESAddress address) {
-		return is_DR(address) || is_SR(address);
+		return is_DR(address) || is_SR(address) || is_ST_RAM(address);
 	}
 
 	// read-write stuff
 	u8 snes_read(SNESAddress address) {
+		if (is_ST_RAM(address)) {
+			uint16_t value = data_ram[address.offset >> 1];
+			return (address.offset & 1) ? (value >> 8) : (value & 0xFF);
+		}
 		if (is_SR(address)) {
 			return (get_SR() >> 8) & 0xFF;
 		}
@@ -137,8 +150,18 @@ public:
 	}
 
 	void snes_write(SNESAddress address, u8 value) {
+		if (is_ST_RAM(address)) {
+			uint16_t& word = data_ram[address.offset >> 1];
+			if (address.offset & 1) {
+				word = (value << 8) | (word & 0xFF);
+			} else {
+				word = (word & 0xFF00) | value;
+			}
+			return;
+		}
 		if (is_DR(address)) {
 			set_DR(value);
+			return;
 		}
 	}
 
@@ -220,6 +243,14 @@ public:
 		rp_mask = big ? 0x07FF : 0x03FF;
 		pc_mask = big ? 0x3FFF : 0x07FF;
 		stack_depth = big ? 8 : 4;
+
+		this_dsp_clock = DSP_CLOCK;
+		if (this->revision == DSPRevision::ST010) {
+			this_dsp_clock = ST010_CLOCK;
+		}
+		if (this->revision == DSPRevision::ST011) {
+			this_dsp_clock = ST011_CLOCK;
+		}
 	}
 
 	void set_mapper_type(bool is_hirom) {
@@ -235,7 +266,7 @@ public:
 	}
 
 	i64 get_coprocessor_cycle() {
-		return cycle * MASTER_CLOCK_NTSC / DSP_CLOCK;
+		return cycle * MASTER_CLOCK_NTSC / this_dsp_clock;
 	}
 
 	void tick_component() {
@@ -259,6 +290,8 @@ public:
 private:
 
 	// Registers
+
+	i64 this_dsp_clock = 0;
 
 	u16 stack[16] = {};
 	u8 sp = 0;

@@ -76,8 +76,6 @@ constexpr std::array<HardwareDatabaseEntry, 36> hardware_database_entries = {
 	// DSP-3 Games
 	/* SD Gundam GX */                                  BuildDatabaseEntry(0x2E, 0x8E, 0xFB, 0xBC, 0x3888, 0xC777, Coprocessor::DSP, DSPRevision::DSP3, SuperFXRevision::None, SA1Revision::None, SDD1Revision::None),
 
-	// THESE GAMES ARE NOT HAVING THEIR COPROCESSOR DETECTED?
-
 	// DSP-4 Games
 	/* Top Gear 3000 */                                 BuildDatabaseEntry(0x41, 0x33, 0x54, 0x45, 0x5327, 0xACD8, Coprocessor::DSP, DSPRevision::DSP4, SuperFXRevision::None, SA1Revision::None, SDD1Revision::None),
 

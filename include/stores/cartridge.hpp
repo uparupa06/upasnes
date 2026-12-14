@@ -443,8 +443,8 @@ public:
 		}
 	}
 
-	bool has_coprocessor() {
-		return hardware.coprocessor != Coprocessor::None;
+	bool has_coprocessor() { // Only for ticked coprocessors
+		return hardware.coprocessor == Coprocessor::SuperFX || hardware.coprocessor == Coprocessor::DSP;
 	}
 
 	i64 get_coprocessor_cycle() {

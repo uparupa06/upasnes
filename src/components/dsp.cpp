@@ -299,7 +299,7 @@ void DSP::do_jmp(u32 instruction) {
 			sp = (sp + 1) & 0xF;
 		}
 
-		PC = NA & pc_mask;
+		PC = target & pc_mask;
 	}
 }
 
