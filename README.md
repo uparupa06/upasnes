@@ -1,5 +1,7 @@
-# Upasnes
+# UpaSNES - A Sub-Cycle Emulator
 A SNES emulator with sub-cycle-accurate Ricoh 5A22 and SPC-700 emulation and support for SuperFX coprocessor games. This is the first installment of my series of emulator projects, with the ultimate aim to combine these into a multi-system-emulator. This is currently able to support most major titles with no difficulty. This is currently only available for use on Linux.
+
+This emulator plans to support as many games as possible to as high a degree as accuracy as possible!
 
 ## Set-up
 1. Clone via `git clone github.com/uparupa06/upasnes`;
