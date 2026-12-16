@@ -1,7 +1,7 @@
 #pragma once
 #include "ricoh_5a22_operations.hpp"
 
-constexpr Optable<Ricoh5A22> native_optable = {
+constexpr Optable<Core65816> native_optable = {
 
     &n_00, // 0x00
 

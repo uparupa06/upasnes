@@ -223,6 +223,10 @@ public:
 		return vblank || forced_blank;
 	}
 
+	bool in_vblank() {
+		return vblank;
+	}
+
 	u16 remap_vmadd(u16 vmadd) {
 		switch (vram.address_remapping) {
 		case 0:

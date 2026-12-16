@@ -30,49 +30,7 @@ namespace {
 	}
 }
 
-Ricoh5A22::Ricoh5A22(Bus* bus) : bus(bus), cycle(0), instruction_cycle(0) {}
-
-void Ricoh5A22::add_cycles(i64 cycles) {
-	this->cycle += cycles;
-}
-
-i64 Ricoh5A22::get_cycle() {
-	return this->cycle;
-}
-
-i64 Ricoh5A22::get_tick() {
-	return this->tick;
-}
-
-void Ricoh5A22::poll_interrupts() {
-	if (nmi_line) {
-		was_interrupt = false;
-		waiting = false;
-		nmi_line = false;
-		BufferOpCode = OPCODE_NMI;
-		instruction_cycle = 0;
-		was_interrupt = true;
-		interrupt_type = false;
-	} else if ((hv_irq_pending || superfx_irq_pending) && !get_flag_I()) {
-		BufferOpCode = OPCODE_IRQ;
-		instruction_cycle = 0;
-		was_interrupt = true;
-		waiting = false;
-		interrupt_type = true;
-	} else if (waiting && (hv_irq_pending || superfx_irq_pending)) {
-		waiting = false;
-		BufferOpCode = read((static_cast<u32>(regs.PB) << 16) | regs.PC);
-		instruction_cycle = 0;
-	}
-}
-
-void Ricoh5A22::apply_invariants() {
-	if (regs.emulation_mode) {
-		regs.X = regs.X & 0x00FF;
-		regs.Y = regs.Y & 0x00FF;
-		regs.S = (regs.S & 0x00FF) | 0x0100;
-	}
-}
+Ricoh5A22::Ricoh5A22(Bus* bus) : bus(bus) {}
 
 void Ricoh5A22::tick_multiply_divisor() {
 	if (multiplier.half_cycles_since_init || divisor.half_cycles_since_init) {
@@ -154,34 +112,6 @@ void Ricoh5A22::log_ricoh() {
 
 			std::cout << '\n';
 		}
-	}
-}
-
-void Ricoh5A22::run_half_cycle() {
-	if (regs.emulation_mode) { apply_invariants(); }
-	//log();
-	tick_multiply_divisor();
-	if (instruction_cycle == 0 && BufferOpCode != 0x100 && BufferOpCode != 0x101) {
-		poll_interrupts();
-	}
-	prev_PC = regs.PC;
-	prev_PB = regs.PB;
-	Opcode op = get_opcode(regs.emulation_mode ? emulation_optable : native_optable, BufferOpCode, instruction_cycle, *this);
-	op.function(*this, op.skipped);
-	if (regs.PC != prev_PC && regs.PB != prev_PB) {
-		new_operand = true;
-	}
-}
-
-void Ricoh5A22::tick_cpu() {
-	tick++;
-	if constexpr (HALF_CYCLES) {
-		run_half_cycle();
-		this->add_cycles(RICOH_5A22_CYCLE / 2.0);
-	} else {
-		run_half_cycle();
-		run_half_cycle();
-		this->add_cycles(RICOH_5A22_CYCLE);
 	}
 }
 

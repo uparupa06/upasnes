@@ -1,5 +1,7 @@
 #pragma once
 #include "cpu.hpp"
+#include <vector>
+#include <array>
 
 // Handler stores pointer to half-cycle instruction
 
