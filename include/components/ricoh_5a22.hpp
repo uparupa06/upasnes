@@ -312,6 +312,14 @@ public:
 		superfx_irq_pending = false;
 	}
 
+	void signal_sa1_irq() {
+		sa1_irq_pending = true;
+	}
+
+	void unsignal_sa1_irq() {
+		sa1_irq_pending = false;
+	}
+
 	void set_hvbjoy_flag(u8 bit_mask, bool set) {
 		if (set) {
 			mregs.HVBJOY = mregs.HVBJOY | bit_mask;
@@ -357,7 +365,7 @@ public:
 	}
 
 	bool irq_asserted() override {
-		return hv_irq_pending || superfx_irq_pending;
+		return hv_irq_pending || superfx_irq_pending || sa1_irq_pending;
 	}
 
 	void on_half_cycle() override {
@@ -368,6 +376,10 @@ public:
 		log_ricoh();
 	}
 
+	u16 get_nmi_vector(bool is_native = true) override;
+	u16 get_irq_vector(bool is_native = true) override;
+	u8 read_vector(u16 address) override;
+	
 private:
 
 	Bus* bus = nullptr;
@@ -384,6 +396,7 @@ private:
 	u8 irq_mode;
 	bool hv_irq_pending = false;
 	bool superfx_irq_pending = false;
+	bool sa1_irq_pending = false;
 	bool nmi_enabled = false;
 	bool auto_read_enabled = false;
 	bool fastrom_enabled = false;

@@ -128,4 +128,6 @@ public:
 	virtual void reset_test_memory() = 0;
 	virtual u8 test_peek(u32 addr) = 0;
 	virtual void test_poke(u32 addr, u8 value) = 0;
+	virtual u16 get_nmi_vector(bool is_native = true) = 0;
+	virtual u16 get_irq_vector(bool is_native = true) = 0;
 };

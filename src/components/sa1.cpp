@@ -1,4 +1,5 @@
 #include "sa1.hpp"
+#include "ricoh_5a22.hpp"
 
 SNESAddress SA1::map_bwram_block(SNESAddress addr, bool is_snes) {
 	u8 block = 0;
@@ -318,3 +319,11 @@ void SA1::write_bwram_bitmap(SNESAddress addr, u8 value) {
 	}
 }
 	
+void SA1::signal_snes_irq() {
+	std::cout << "SIGNALLING SNES IRQ\n";
+	cpu->signal_sa1_irq();
+}
+
+void SA1::unsignal_snes_irq() {
+	cpu->unsignal_sa1_irq();
+}

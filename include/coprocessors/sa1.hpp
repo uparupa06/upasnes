@@ -11,6 +11,8 @@ enum class SA1Revision {
 	SA1
 };
 
+class Ricoh5A22;
+
 constexpr u16 SA1_IRAM_START = 0x0000;
 constexpr u16 SA1_IRAM_END   = 0x07FF;
 
@@ -110,7 +112,6 @@ class SA1 final : public Core65816 {
 public:
 	SA1() {
 		half_cycle_length = 1;
-		reset_sa1();
 	}
 
 	void receive_rom(std::vector<u8> rom) {
@@ -314,7 +315,7 @@ public:
 
 	// NEED TO FILL THESE IN EVENTUALLY
 	bool irq_asserted() override {
-		return false;
+		return (snes_irq && snes_irq_enable) || (timer_irq && timer_irq_enable) || (dma_irq && dma_irq_enable);
 	}
 
 	// sa1.cpp
@@ -391,6 +392,92 @@ public:
 		}
 	}
 
+	u8 read_vector(u16 offset) override {
+		switch(offset) {
+			case 0xFFEA:
+			case 0xFFFA:
+				return CNV & 0xFF;
+			case 0xFFEB:
+			case 0xFFFB:
+				return CNV >> 8;
+
+			case 0xFFEE:
+			case 0xFFFE:
+				return CIV & 0xFF;
+			case 0xFFEF:
+			case 0xFFFF:
+				return CIV >> 8;
+
+			case 0xFFFC:
+				return CRV & 0xFF;
+
+			case 0xFFFD:
+				return CRV >> 8;
+
+			default:
+				return read(offset);
+		}
+	}
+
+	u16 get_SNV() {
+		return SNV;
+	}
+
+	u16 get_SIV() {
+		return SIV;
+	}
+
+	void connect_cpu(Ricoh5A22* cpu) {
+		this->cpu = cpu;
+	}
+
+	void signal_snes_irq();
+	void unsignal_snes_irq();
+
+	bool snes_vector_override(u16 offset, u8& output) {
+		switch (offset) {
+			case 0xFFEA:
+				if (snes_nmi_vector) {
+					output = SNV & 0xFF;
+					return true;
+				}
+				break;
+
+			case 0xFFEB:
+				if (snes_nmi_vector) {
+					output = SNV >> 8;
+					return true;
+				}
+				break;
+
+			case 0xFFEE:
+				if (snes_irq_vector) {
+					output = SIV & 0xFF;
+					return true;
+				}
+				break;
+
+			case 0xFFEF:
+				if (snes_irq_vector) {
+					output = SIV >> 8;
+					return true;
+				}
+				break;
+
+			default:
+				return false;
+		}
+		return false;
+	}
+
+	void update_snes_irq() {
+		if (sa1_to_snes_irq && snes_from_sa1_irq_enable) {
+			signal_snes_irq();
+		} else {
+			unsignal_snes_irq();
+		}
+	}
+
 	// Unused (not needed but can't keep these pure)
 
 	void enable_test_mode() override { return; }
@@ -398,7 +485,6 @@ public:
 	void reset_test_memory() override { return; }
 	u8 test_peek(u32 addr) override { return 0; }
 	void test_poke(u32 addr, u8 value) override { return; }
-
 
 private:
 	SA1Revision revision = SA1Revision::None;
@@ -421,11 +507,13 @@ private:
 	bool snes_to_sa1_reset = false;
 	bool snes_to_sa1_wait = false;
 	bool snes_to_sa1_irq = false;
+	bool irq_line = false;
 
 	void write_CCNT(u8 value) {
 
 		bool old_reset = snes_to_sa1_reset;
-
+		bool old_nmi = snes_to_sa1_nmi;
+		
 		snes_to_sa1_message = value & 0xF;
 		snes_to_sa1_nmi = (value >> 4) & 1;
 		snes_to_sa1_reset = (value >> 5) & 1;
@@ -435,6 +523,18 @@ private:
 		if (old_reset && !snes_to_sa1_reset) {
 			release_sa1_from_reset();
 		}
+
+		if (snes_to_sa1_irq) {
+			snes_irq = true;
+		}
+
+		if (!old_nmi && snes_to_sa1_nmi) {
+			snes_nmi = true;
+			if (snes_nmi_enable) {
+				nmi_line = true;
+			}
+		}
+
 	}
 
 	// SIE
@@ -444,6 +544,7 @@ private:
 	void write_SIE(u8 value) {
 		snes_ccdma_irq_enable = (value >> 5) & 1;
 		snes_from_sa1_irq_enable = (value >> 7) & 1;
+		update_snes_irq();
 	}
 
 	// SIC
@@ -453,6 +554,15 @@ private:
 	void write_SIC(u8 value) {
 		snes_ccdma_irq_acknowledge = (value >> 5) & 1;
 		snes_from_sa1_irq_acknowledge = (value >> 7) & 1;
+
+		if (snes_ccdma_irq_acknowledge) {
+			ccdma_irq = false;
+		}
+		if (snes_from_sa1_irq_acknowledge) {
+			sa1_to_snes_irq = false;
+		}
+
+		update_snes_irq();
 	}
 
 	// CRV
@@ -473,7 +583,7 @@ private:
 		if (offset - IO_CNV_START) {
 			CNV = (value << 8) | (CNV & 0xFF);
 		} else {
-			CNV = (CRV & 0xFF00) | value;
+			CNV = (CNV & 0xFF00) | value;
 		}
 	}
 
@@ -557,10 +667,15 @@ private:
 	bool sa1_to_snes_irq = false;
 
 	void write_SCNT(u8 value) {
-		sa1_to_snes_message = (value & 0xFF);
+		sa1_to_snes_message = (value & 0x0F);
 		snes_nmi_vector = (value >> 4) & 1;
 		snes_irq_vector = (value >> 6) & 1;
-		sa1_to_snes_irq = (value >> 7) & 1;
+		
+		if (value & 0x80) {
+			sa1_to_snes_irq = (value >> 7) & 1;
+		}
+
+		update_snes_irq();
 	}
 
 	// CIE
@@ -587,7 +702,21 @@ private:
 		dma_irq_acknowledge   = (value >> 5) & 1;
 		timer_irq_acknowledge = (value >> 6) & 1;
 		snes_irq_acknowledge  = (value >> 7) & 1;
+	
+		if (snes_nmi_acknowledge) {
+			snes_nmi = false;
+		}
+		if (dma_irq_acknowledge) {
+			dma_irq = false;
+		}
+		if (timer_irq_acknowledge) {
+			timer_irq = false;
+		}
+		if (snes_irq_acknowledge) {
+			snes_irq = false;
+		}
 	}
+
 
 	// SNV
 	u16 SNV = 0;
@@ -946,6 +1075,8 @@ private:
 			return VDP & 0xFF;
 		}
 	}
+
+	Ricoh5A22* cpu = nullptr;
 };
 
 

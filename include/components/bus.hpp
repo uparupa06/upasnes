@@ -83,6 +83,14 @@ public:
 		return cartridge->get_game_title();
 	}
 
+	bool has_sa1() {
+		return cartridge->has_sa1();
+	}
+
+	bool snes_vector_override(u16 offset, u8& output) {
+		return cartridge->snes_vector_override(offset, output);
+	}
+
 private:
 	WaitCallback callback;
 	u8 data_bus;

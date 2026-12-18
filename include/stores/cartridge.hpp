@@ -369,6 +369,8 @@ public:
 
 		if (hardware.coprocessor == Coprocessor::SA1) {
 			copy_rom_to_sa1();
+			sa1.connect_cpu(cpu);
+			sa1.reset_sa1();
 		}
 
 		is_fastrom_cartridge = (header.map_mode & 0x10) != 0;
@@ -529,6 +531,10 @@ public:
 		    },
 		    mapper
 		);
+	}
+
+	bool snes_vector_override(u16 offset, u8& output) {
+		return sa1.snes_vector_override(offset, output);
 	}
 
 private:

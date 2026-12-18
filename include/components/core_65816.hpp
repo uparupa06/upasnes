@@ -100,6 +100,14 @@ public:
 	void clear_flag_H() { return; }
 	void clear_flag_B() { return; }
 
+	u16 get_nmi_vector(bool is_native = true) override {
+		return is_native ? 0xFFEA : 0xFFFA;
+	}
+
+	u16 get_irq_vector(bool is_native = true) override {
+		return is_native ? 0xFFEE : 0xFFFE;
+	}
+
 protected:
 	i64 tick = 0;
 	i64 instruction_cycle = 0;

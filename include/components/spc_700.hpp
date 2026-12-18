@@ -240,6 +240,15 @@ public:
 		}
 		sdsp_cycle_constant = spc_cycle_constant * 32.0;
 	}
+
+	u16 get_nmi_vector(bool is_native = true) override {
+		return 0;
+	}
+
+	u16 get_irq_vector(bool is_native = true) override {
+		return 0;
+	}
+
 private:
 	u8 trace_read(u32 addr) const;
 	std::string trace_operands(u8 opcode, u32 pc) const;

@@ -2751,18 +2751,18 @@ namespace Ricoh5A22Functions {
 	template<typename CPUMode>
 	static void SetVectorNMI(Core65816& cpu, bool skipped) {
 	    if constexpr (std::is_same_v<CPUMode, Mode::Native>) {
-	        cpu.Vector = 0xFFEA;
+	        cpu.Vector = cpu.get_nmi_vector(true); // 0xFFEA;
 	    } else {
-	        cpu.Vector = 0xFFFA;
+	        cpu.Vector = cpu.get_nmi_vector(false); // 0xFFFA;
 	    }
 	}
 
 	template<typename CPUMode>
 	static void SetVectorIRQ(Core65816& cpu, bool skipped) {
 	    if constexpr (std::is_same_v<CPUMode, Mode::Native>) {
-	        cpu.Vector = 0xFFEE;
+	        cpu.Vector = cpu.get_irq_vector(true); // 0xFFEE;
 	    } else {
-	        cpu.Vector = 0xFFFE;   // same vector as SetVectorBRK<Emulation> — see note below
+	        cpu.Vector = cpu.get_irq_vector(false); // 0xFFFE;   // same vector as SetVectorBRK<Emulation> — see note below
 	    }
 	}
 

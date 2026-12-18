@@ -219,3 +219,19 @@ void Ricoh5A22::set_fastrom_from_bus(bool fastrom_enabled) {
 u8 Ricoh5A22::get_open_bus() {
 	return open_bus;
 }
+
+u16 Ricoh5A22::get_nmi_vector(bool is_native) {
+	return is_native ? 0xFFEA : 0xFFFA;
+}
+
+u16 Ricoh5A22::get_irq_vector(bool is_native) {
+	return is_native ? 0xFFEE : 0xFFFE;
+}
+
+u8 Ricoh5A22::read_vector(u16 address) {
+	u8 vector;
+	if (bus->has_sa1() && bus->snes_vector_override(address, vector)) {
+		return vector;
+	}
+	return read(address);
+}
