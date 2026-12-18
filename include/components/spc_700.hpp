@@ -24,6 +24,8 @@ class SPC700 final : public CPU {
 public:
 	SPC700();
 
+	bool spc_half_cycles = HALF_CYCLES;
+
 	void add_cycles(i64 cycles) override;
 
 	void run_half_cycle();

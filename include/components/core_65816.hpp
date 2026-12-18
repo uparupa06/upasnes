@@ -9,6 +9,10 @@ class Core65816 : public CPU {
 
 public:
 
+	Core65816() {};
+
+	bool ricoh_half_cycles = HALF_CYCLES;
+
 	void run_half_cycle();
 	void tick_cpu();
 

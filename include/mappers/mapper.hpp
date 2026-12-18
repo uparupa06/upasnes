@@ -62,6 +62,10 @@ public:
 		this->superfx = superfx;
 	}
 
+	std::vector<u8> get_rom() {
+		return rom;
+	}
+
 protected:
 
 	void log_info() {

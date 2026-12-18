@@ -22,14 +22,11 @@ void Core65816::run_half_cycle() {
 
 void Core65816::tick_cpu() {
 	tick++;
-	if constexpr (HALF_CYCLES) {
+	run_half_cycle();
+	if (!ricoh_half_cycles) {
 		run_half_cycle();
-		this->add_cycles(half_cycle_length);
-	} else {
-		run_half_cycle();
-		run_half_cycle();
-		this->add_cycles(half_cycle_length * 2);
 	}
+	add_cycles(ricoh_half_cycles ? half_cycle_length : half_cycle_length * 2);
 }
 
 void Core65816::add_cycles(i64 cycles) {

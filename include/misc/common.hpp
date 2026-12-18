@@ -220,3 +220,4 @@ enum class Region { NTSC, PAL };
 
 Region region_from_header_byte(u8 code);
 
+bool is_sa1_address(SNESAddress address);

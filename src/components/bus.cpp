@@ -116,6 +116,13 @@ inline Component* Bus::route_to_component(SNESAddress address) {
 
 inline Store* Bus::route(SNESAddress address) {
 	u8 quadrant = get_quadrant(address.bank);
+	
+	if (cartridge->has_sa1()) {
+		if (is_sa1_address(address)) {
+			return cartridge.get();
+		}
+	}
+
 	switch(quadrant) {
 	case 1:
 		return system_area(address);

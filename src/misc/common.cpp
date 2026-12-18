@@ -44,3 +44,19 @@ Region region_from_header_byte(u8 code) {
    }
 }
 
+bool is_sa1_address(SNESAddress address) {
+   u8 quadrant = get_quadrant(address.bank);
+    switch (quadrant) {
+        case 1:
+        case 3:
+            return (address.offset >= 0x2200 && address.offset <= 0x23FF) ||
+                   (address.offset >= 0x3000 && address.offset <= 0x37FF) ||
+                   (address.offset >= 0x6000 && address.offset <= 0xFFFF);
+        case 2:
+            return (address.bank >= 0x40 && address.bank <= 0x4F);
+        case 4:
+            return (address.bank >= 0xC0);
+        default:
+            return false;
+    }
+}

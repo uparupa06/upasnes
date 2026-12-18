@@ -113,16 +113,25 @@ public:
 
 	u8 read(SNESAddress address) override {
 		address_bus = address;
-		
-		if (hardware.coprocessor == Coprocessor::SuperFX) {
-			if (superfx.handles(address)) {
-				return superfx.snes_side_read(address);
-			}
-		}
-		if (hardware.coprocessor == Coprocessor::DSP) {
-			if (dsp.handles(address)) {
-				return dsp.snes_read(address);
-			}
+
+		switch (hardware.coprocessor) {
+			case Coprocessor::SuperFX:
+				if (superfx.handles(address)) {
+					return superfx.snes_side_read(address);
+				}
+				break;
+			case Coprocessor::DSP:
+				if (dsp.handles(address)) {
+					return dsp.snes_read(address);
+				}
+				break;
+			case Coprocessor::SA1:
+				if (is_sa1_address(address)) {
+					return sa1.communication_read(address);
+				}
+				break;
+			default:
+				break;
 		}
 		
 		return std::visit(
@@ -144,18 +153,28 @@ public:
 
 	void write(SNESAddress address, u8 value) override {
 		address_bus = address;
-		
-		if (hardware.coprocessor == Coprocessor::SuperFX) {
-			if (superfx.handles(address)) {
-				superfx.snes_side_write(address, value);
-				return;
-			}
-		}
-		if (hardware.coprocessor == Coprocessor::DSP) {
-			if (dsp.handles(address)) {
-				dsp.snes_write(address, value);
-				return;
-			}
+
+		switch (hardware.coprocessor) {
+			case Coprocessor::SuperFX:
+				if (superfx.handles(address)) {
+					superfx.snes_side_write(address, value);
+					return;
+				}
+				break;
+			case Coprocessor::DSP:
+				if (dsp.handles(address)) {
+					dsp.snes_write(address, value);
+					return;
+				}
+				break;
+			case Coprocessor::SA1:
+				if (is_sa1_address(address)) {
+					sa1.communication_write(address, value);
+					return;
+				}
+				break;
+			default:
+				break;
 		}
 		
 		std::visit(
@@ -348,6 +367,10 @@ public:
 			dsp.build_dsp(header.checksum, header.complement);
 		}
 
+		if (hardware.coprocessor == Coprocessor::SA1) {
+			copy_rom_to_sa1();
+		}
+
 		is_fastrom_cartridge = (header.map_mode & 0x10) != 0;
 		std::cout << header.title << "\n";
 
@@ -358,6 +381,18 @@ public:
 	void connect_cpu(Ricoh5A22* cpu) {
 	    std::visit([&](auto& m) { m.connect_cpu(cpu); }, mapper);
 	    superfx.connect_cpu(cpu);
+	}
+
+	void copy_rom_to_sa1() {
+		std::vector<u8> game_rom = std::visit(
+		    [&](auto& m)
+		    {
+		        return m.get_rom();
+		    },
+		    mapper
+		);
+
+		sa1.receive_rom(game_rom);
 	}
 
 	void print_info() const {
@@ -435,24 +470,39 @@ public:
 	}
 
 	void tick_coprocessor() {
-		if (hardware.coprocessor == Coprocessor::SuperFX) {
-			superfx.tick_component();
-		}
-		if (hardware.coprocessor == Coprocessor::DSP) {
-			dsp.tick_component();
+		switch (hardware.coprocessor) {
+			case Coprocessor::SuperFX:
+				superfx.tick_component();
+				break;
+			case Coprocessor::DSP:
+				dsp.tick_component();
+				break;
+			case Coprocessor::SA1:
+				sa1.tick_component();
+				break;
+			default:
+				break;
 		}
 	}
 
 	bool has_coprocessor() { // Only for ticked coprocessors
-		return hardware.coprocessor == Coprocessor::SuperFX || hardware.coprocessor == Coprocessor::DSP;
+		return hardware.coprocessor == Coprocessor::SuperFX || hardware.coprocessor == Coprocessor::DSP || hardware.coprocessor == Coprocessor::SA1;
+	}
+
+	bool has_sa1() {
+		return hardware.coprocessor == Coprocessor::SA1;
 	}
 
 	i64 get_coprocessor_cycle() {
-		if (hardware.coprocessor == Coprocessor::SuperFX) {
-			return superfx.get_coprocessor_cycle();
-		}
-		if (hardware.coprocessor == Coprocessor::DSP) {
-			return dsp.get_coprocessor_cycle();
+		switch (hardware.coprocessor) {
+			case Coprocessor::SuperFX:
+				return superfx.get_coprocessor_cycle();
+			case Coprocessor::DSP:
+				return dsp.get_coprocessor_cycle();
+			case Coprocessor::SA1:
+				return sa1.get_coprocessor_cycle();
+			default:
+				break;
 		}
 		return 0;
 	}
@@ -495,4 +545,5 @@ private:
 	Ricoh5A22* ricoh_5a22 = nullptr;
 	SuperFX superfx;
 	DSP dsp;
+	SA1 sa1;
 };

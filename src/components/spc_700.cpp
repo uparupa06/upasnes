@@ -249,7 +249,7 @@ void SPC700::tick_component() { // when the component is ticked, it does a half 
 		log_spc();
 		first_tick = false;
 	}
-	if constexpr (HALF_CYCLES) {
+	if (spc_half_cycles) {
 		if (tick & 1) {
 			tick_timer(0, 128);
 			tick_timer(1, 128);
