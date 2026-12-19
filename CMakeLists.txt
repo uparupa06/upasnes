@@ -9,30 +9,30 @@ endif()
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-file(GLOB COMPONENT_SOURCES CONFIGURE_DEPENDS
-    src/components/*.cpp
-)
-file(GLOB MISC_SOURCES CONFIGURE_DEPENDS
+file(GLOB ALL_SOURCES
     src/misc/*.cpp
-)
-file(GLOB CPU_OPERATIONS_SOURCES CONFIGURE_DEPENDS
-    src/cpu_operations/*.cpp
-)
-
-file(GLOB TESTING_SOURCES CONFIGURE_DEPENDS
-    src/testing/*.cpp
-)
-
-file(GLOB MAPPER_SOURCES CONFIGURE_DEPENDS
-    src/mappers/*.cpp
+    src/snes/*.cpp
+    src/snes/components/bus/ricoh_5a22/*.cpp
+    src/snes/components/bus/ricoh_5a22/dma/*.cpp
+    src/snes/components/bus/spc_700/*.cpp
+    src/snes/components/cpu/ricoh_5a22/*.cpp
+    src/snes/components/cpu/ricoh_5a22/core_65816/*.cpp
+    src/snes/components/cpu/ricoh_5a22/core_65816/operations/*.cpp
+    src/snes/components/cpu/spc_700/*.cpp
+    src/snes/components/cpu/spc_700/operations/*.cpp
+    src/snes/components/ppu/*.cpp
+    src/snes/components/sdsp/*.cpp
+    src/snes/components/sdsp/buffers/*.cpp
+    src/snes/components/stores/cartridge/*.cpp
+    src/snes/components/stores/cartridge/coprocessors/dsp/*.cpp
+    src/snes/components/stores/cartridge/coprocessors/sa1/*.cpp
+    src/snes/components/stores/cartridge/coprocessors/sdd1/*.cpp
+    src/snes/components/stores/cartridge/coprocessors/superfx/*.cpp
+    src/snes/components/stores/cartridge/mappers/*.cpp
 )
 
 set(SNES_SOURCES
-    ${COMPONENT_SOURCES}
-    ${MISC_SOURCES}
-    ${CPU_OPERATIONS_SOURCES}
-    ${MAPPER_SOURCES}
-    ${TESTING_SOURCES}
+    ${ALL_SOURCES}
     src/main.cpp
 )
 
@@ -54,13 +54,36 @@ if(ENABLE_SANITIZERS)
 endif()
 
 target_include_directories(snes_emulator PRIVATE
-    ${CMAKE_SOURCE_DIR}/include/stores
-    ${CMAKE_SOURCE_DIR}/include/components
-    ${CMAKE_SOURCE_DIR}/include/coprocessors
-    ${CMAKE_SOURCE_DIR}/include/misc
-    ${CMAKE_SOURCE_DIR}/include/cpu_operations
-    ${CMAKE_SOURCE_DIR}/include/mappers
-    ${CMAKE_SOURCE_DIR}/include/testing
+    ${CMAKE_SOURCE_DIR}/src/frontend
+    ${CMAKE_SOURCE_DIR}/src/misc
+    ${CMAKE_SOURCE_DIR}/src/optable
+    ${CMAKE_SOURCE_DIR}/src/optable/ricoh_5a22
+    ${CMAKE_SOURCE_DIR}/src/optable/spc_700
+    ${CMAKE_SOURCE_DIR}/src/snes
+    ${CMAKE_SOURCE_DIR}/src/snes/components
+    ${CMAKE_SOURCE_DIR}/src/snes/components/bus
+    ${CMAKE_SOURCE_DIR}/src/snes/components/bus/ricoh_5a22
+    ${CMAKE_SOURCE_DIR}/src/snes/components/bus/ricoh_5a22/dma
+    ${CMAKE_SOURCE_DIR}/src/snes/components/bus/spc_700
+    ${CMAKE_SOURCE_DIR}/src/snes/components/cpu
+    ${CMAKE_SOURCE_DIR}/src/snes/components/cpu/ricoh_5a22
+    ${CMAKE_SOURCE_DIR}/src/snes/components/cpu/ricoh_5a22/core_65816
+    ${CMAKE_SOURCE_DIR}/src/snes/components/cpu/ricoh_5a22/core_65816/operations
+    ${CMAKE_SOURCE_DIR}/src/snes/components/cpu/spc_700
+    ${CMAKE_SOURCE_DIR}/src/snes/components/cpu/spc_700/operations
+    ${CMAKE_SOURCE_DIR}/src/snes/components/ppu
+    ${CMAKE_SOURCE_DIR}/src/snes/components/sdsp
+    ${CMAKE_SOURCE_DIR}/src/snes/components/sdsp/buffers
+    ${CMAKE_SOURCE_DIR}/src/snes/components/stores
+    ${CMAKE_SOURCE_DIR}/src/snes/components/stores/cartridge
+    ${CMAKE_SOURCE_DIR}/src/snes/components/stores/cartridge/coprocessors
+    ${CMAKE_SOURCE_DIR}/src/snes/components/stores/cartridge/coprocessors/dsp
+    ${CMAKE_SOURCE_DIR}/src/snes/components/stores/cartridge/coprocessors/sa1
+    ${CMAKE_SOURCE_DIR}/src/snes/components/stores/cartridge/coprocessors/sdd1
+    ${CMAKE_SOURCE_DIR}/src/snes/components/stores/cartridge/coprocessors/superfx
+    ${CMAKE_SOURCE_DIR}/src/snes/components/stores/cartridge/mappers
+    ${CMAKE_SOURCE_DIR}/src/snes/components/stores/open_bus
+    ${CMAKE_SOURCE_DIR}/src/snes/components/stores/wram
 )
 
 target_link_libraries(snes_emulator PRIVATE SDL3::SDL3)
