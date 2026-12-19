@@ -30,7 +30,9 @@ namespace {
 	}
 }
 
-Ricoh5A22::Ricoh5A22(Bus* bus) : bus(bus) {}
+Ricoh5A22::Ricoh5A22(Bus* bus) : bus(bus) {
+	ricoh_half_cycles = true;
+}
 
 void Ricoh5A22::tick_multiply_divisor() {
 	if (multiplier.half_cycles_since_init || divisor.half_cycles_since_init) {
@@ -234,4 +236,9 @@ u8 Ricoh5A22::read_vector(u16 address) {
 		return vector;
 	}
 	return read(address);
+}
+
+void Ricoh5A22::turn_subcycle_accuracy_off() {
+	ricoh_half_cycles = false;
+	bus->turn_spc_700_subcycle_accuracy_off();
 }

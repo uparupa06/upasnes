@@ -24,7 +24,7 @@ class SPC700 final : public CPU {
 public:
 	SPC700();
 
-	bool spc_half_cycles = HALF_CYCLES;
+	bool spc_half_cycles = true;
 
 	void add_cycles(i64 cycles) override;
 
@@ -247,6 +247,10 @@ public:
 
 	u16 get_irq_vector(bool is_native = true) override {
 		return 0;
+	}
+
+	void turn_subcycle_accuracy_off() {
+		spc_half_cycles = false;
 	}
 
 private:

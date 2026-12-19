@@ -245,3 +245,7 @@ u8 Bus::test_peek(u32 addr) {
 void Bus::test_poke(u32 addr, u8 value) {
 	test_memory[addr & 0xFFFFFF] = value;
 }
+
+void Bus::turn_spc_700_subcycle_accuracy_off() {
+	apu->turn_subcycle_accuracy_off();
+}

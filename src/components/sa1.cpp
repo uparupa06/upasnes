@@ -13,7 +13,7 @@ SNESAddress SA1::map_bwram_block(SNESAddress addr, bool is_snes) {
 	}
 
 	u8 bank = block >> 3;
-	u16 offset = (block & 7) * 0x2000;
+	u16 offset = ((block & 7) * 0x2000) + (addr.offset & 0x1FFF);
 
 	bank += 0x40;
 
@@ -102,7 +102,7 @@ u8 SA1::read_lorom_block(SNESAddress addr, bool is_snes) {
 		address_bank = addr.bank - 0x80;
 	}
 	else if (addr.bank >= 0xA0 && addr.bank <= 0xBF) {
-		rom_bank = f_to_lorom ? f_rom_bank : 1;
+		rom_bank = f_to_lorom ? f_rom_bank : 3;
 		address_bank = addr.bank - 0xA0;
 	}
 
@@ -235,14 +235,9 @@ void SA1::write_bwram_block(SNESAddress addr, u8 value, bool is_snes) {
 void SA1::write_full_bwram(SNESAddress addr, u8 value, bool is_snes) {
 	u8 bank = addr.bank & 3;
 	u32 index = addr.offset + (0x10000) * bank; 
-		
-	bool allow_write = false;
-
-	if (is_snes) {
-		allow_write = snes_bwram_write_enable || (!snes_bwram_write_enable && index >= (256 << write_protected_area_size));
-	} else {
-		allow_write = sa1_bwram_write_enable;
-	}
+	
+	bool this_write_enable = is_snes ? snes_bwram_write_enable : sa1_bwram_write_enable;
+	bool allow_write = this_write_enable || (index >= (256u << write_protected_area_size));
 
 	if (allow_write) {
 		bwram[index] = value;
@@ -320,7 +315,6 @@ void SA1::write_bwram_bitmap(SNESAddress addr, u8 value) {
 }
 	
 void SA1::signal_snes_irq() {
-	std::cout << "SIGNALLING SNES IRQ\n";
 	cpu->signal_sa1_irq();
 }
 

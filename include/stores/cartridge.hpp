@@ -374,15 +374,31 @@ public:
 		}
 
 		is_fastrom_cartridge = (header.map_mode & 0x10) != 0;
+		
+		is_rendering_ranger_r2 = detect_rendering_ranger_r2();
+
 		std::cout << header.title << "\n";
 
 		superfx.connect_cartridge(this);
 		print_info();
 	}
 
+	// Rendering Ranger R2 is the only game that requires sub-cycle accuracy to boot
+	bool detect_rendering_ranger_r2() {
+		return header.maker_code[0] == 0x31 && header.maker_code[1] == 0x46 &&
+		        header.game_code[0] == 0x41 &&  header.game_code[1] == 0x56 &&
+		        header.game_code[2] == 0x43 &&  header.game_code[3] == 0x4a;
+	}
+
 	void connect_cpu(Ricoh5A22* cpu) {
 	    std::visit([&](auto& m) { m.connect_cpu(cpu); }, mapper);
 	    superfx.connect_cpu(cpu);
+
+	    // SA-1 games will always disable sub-cycle accuracy off (even if half cycles are being forced)
+	    // If it isn't rendering ranger R2 and half-cycles are not being forced and it is a non-SA1 game, then turn sub-cycle accuracy off
+	    if (hardware.coprocessor == Coprocessor::SA1 || (!is_rendering_ranger_r2 && !HALF_CYCLES)) {
+			turn_subcycle_accuracy_off();
+	    }
 	}
 
 	void copy_rom_to_sa1() {
@@ -537,10 +553,13 @@ public:
 		return sa1.snes_vector_override(offset, output);
 	}
 
+	void turn_subcycle_accuracy_off();
+
 private:
 	u8 mapping; // Stores cartridge's mapping
 	bool is_fastrom_cartridge = false;
 	bool fastrom_enabled = false;
+	bool is_rendering_ranger_r2 = false;
 	i64 penalty_value = 0;
 	CartridgeHeader header;
 	CartridgeHardware hardware;

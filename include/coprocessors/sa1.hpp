@@ -154,6 +154,7 @@ public:
 		regs.P = 0x34;
 		regs.S = 0x01FF;
 		regs.emulation_mode = true;
+		nmi_level = false;
 		instruction_cycle = 0;
 		waiting = false;
 		nmi_line = false;
@@ -305,7 +306,7 @@ public:
 		if (!snes_to_sa1_reset && !snes_to_sa1_wait) {
 			tick_cpu();
 		} else {
-			cycle += 1;
+			cycle += 2;
 		}
 	}
 
@@ -361,34 +362,30 @@ public:
 	u16 division_remainder = 0;
 
 	void do_arithmetic() {
-		switch (arithmetic_mode) {
-			case 0:
-				multiply_result = ma * mb_multiply;
-				break;
-			case 1: {
-				i64 result = accumulator + ((i64)(ma) * mb_multiply);
-
-				OF = result > 0x7FFFFFFFFFLL || result < -0x8000000000LL;
-				result &= 0xFFFFFFFFFFLL;
-
-				if (result & 0x8000000000LL) {
-					result -= 0x10000000000;
-				}
-
-				accumulator = result;
-				break;
+		if (cumulative) {
+			i64 r = mr + (i64)ma * (i16)mb_multiply;
+			OF = r > 0x7FFFFFFFFFLL || r < -0x8000000000LL;
+			r &= 0xFFFFFFFFFFLL;
+			if (r & 0x8000000000LL) {
+				r -= 0x10000000000LL;
 			}
-			case 2:
-				if (mb_divide == 0) {
-					division_result = 0;
-					division_remainder = 0;
-				} else {
-					division_result = ma / mb_divide;
-					division_remainder = ma % mb_divide;
+			mr = r;
+		} else if (divide) {
+			if (mb_divide == 0) {
+				u16 q = ma < 0 ? 1 : 0xFFFF;
+				u16 rem = ma < 0 ? -ma : ma;
+				mr = ((i64)rem << 16) | q;
+			} else {
+				i32 q = ma / (i32)mb_divide;
+				i32 rem = ma % (i32)mb_divide;
+				if (rem < 0) {
+					rem += mb_divide;
+					q -= 1;
 				}
-				break;
-			default:
-				break;
+				mr = ((i64)(u16)rem << 16) | (u16)q;
+			}
+		} else {
+			mr = (i64)ma * (i16)mb_multiply;
 		}
 	}
 
@@ -471,11 +468,21 @@ public:
 	}
 
 	void update_snes_irq() {
-		if (sa1_to_snes_irq && snes_from_sa1_irq_enable) {
+		if ((sa1_to_snes_irq && snes_from_sa1_irq_enable) || (ccdma_irq && snes_ccdma_irq_enable)) {
 			signal_snes_irq();
 		} else {
 			unsignal_snes_irq();
 		}
+	}
+
+	bool nmi_level = false;
+
+	void update_sa1_nmi() {
+		bool level = snes_nmi && snes_nmi_enable;
+		if (level && !nmi_level) {
+			nmi_line = true;
+		}
+		nmi_level = level;
 	}
 
 	// Unused (not needed but can't keep these pure)
@@ -528,13 +535,11 @@ private:
 			snes_irq = true;
 		}
 
-		if (!old_nmi && snes_to_sa1_nmi) {
+		if (snes_to_sa1_nmi) {
 			snes_nmi = true;
-			if (snes_nmi_enable) {
-				nmi_line = true;
-			}
 		}
 
+		update_sa1_nmi();
 	}
 
 	// SIE
@@ -648,7 +653,7 @@ private:
 	u8 write_protected_area_size = 0;
 
 	void write_BWPA(u8 value) {
-		write_protected_area_size = value & 0xFF;
+		write_protected_area_size = value & 0x0F;
 	}
 
 	// SIWP
@@ -689,6 +694,8 @@ private:
 		dma_irq_enable   = (value >> 5) & 1;
 		timer_irq_enable = (value >> 6) & 1;
 		snes_irq_enable  = (value >> 7) & 1;
+	
+		update_sa1_nmi();
 	}
 
 	// CIC
@@ -715,6 +722,8 @@ private:
 		if (snes_irq_acknowledge) {
 			snes_irq = false;
 		}
+
+		update_sa1_nmi();
 	}
 
 
@@ -848,11 +857,17 @@ private:
 	}
 
 	// MCNT
-	u8 arithmetic_mode = 0;
+	i64 mr = 0;
+	bool cumulative = false;
+	bool divide = false;
 
 	void write_MCNT(u8 value) {
-		arithmetic_mode = value & 3;
-		reset_sum();
+		cumulative = value & 2;
+		divide = (value & 1) && !cumulative;
+		if (cumulative) {
+			mr = 0;
+			OF = false;
+		}
 	}
 
 	// MA
@@ -861,7 +876,7 @@ private:
 
 	void write_MA(u8 value, u16 offset) {
 		if (offset - IO_MA_START) {
-			ma_tmp = ((value & 1) << 8) | (ma_tmp & 0xFF);
+			ma_tmp = (value << 8) | (ma_tmp & 0xFF);
 		} else {
 			ma_tmp = (ma_tmp & 0xFF00) | value;
 		}
@@ -875,7 +890,7 @@ private:
 
 	void write_MB(u8 value, u16 offset) {
 		if (offset - IO_MB_START) {
-			mb_divide = ((value & 1) << 8) | (mb_divide & 0xFF);
+			mb_divide = (value << 8) | (mb_divide & 0xFF);
 		} else {
 			mb_divide = (mb_divide & 0xFF00) | value;
 		}
@@ -1044,18 +1059,7 @@ private:
 
 	// MR
 	u8 read_MR(u16 offset) {
-		u8 shift = 8 * (offset - IO_MR_START);
-
-		switch (arithmetic_mode) {
-			case 0:
-				return (multiply_result >> shift) & 0xFF;
-			case 1:
-				return (accumulator >> shift) & 0xFF;
-			case 2:
-				return (((division_remainder << 16) | division_result) >> shift) & 0xFF;
-			default:
-				return 0;
-		}
+		return (mr >> (8 * (offset - IO_MR_START))) & 0xFF;
 	}
 
 	// OF
@@ -1078,11 +1082,3 @@ private:
 
 	Ricoh5A22* cpu = nullptr;
 };
-
-
-/*
-TO-DO:
-
-1. FINISH MEMORY MAP (FIRST ALTER BUS ROUTING SO THAT IT WILL GO TO THE CARTRIDGE, WHICH WILL THEN ROUTE IT HERE TO SA1)
-
-*/

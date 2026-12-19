@@ -91,6 +91,8 @@ public:
 		return cartridge->snes_vector_override(offset, output);
 	}
 
+	void turn_spc_700_subcycle_accuracy_off();
+
 private:
 	WaitCallback callback;
 	u8 data_bus;

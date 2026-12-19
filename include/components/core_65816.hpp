@@ -11,7 +11,7 @@ public:
 
 	Core65816() {};
 
-	bool ricoh_half_cycles = HALF_CYCLES;
+	bool ricoh_half_cycles = false;
 
 	void run_half_cycle();
 	void tick_cpu();

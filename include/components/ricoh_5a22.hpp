@@ -380,6 +380,8 @@ public:
 	u16 get_irq_vector(bool is_native = true) override;
 	u8 read_vector(u16 address) override;
 	
+	void turn_subcycle_accuracy_off();
+
 private:
 
 	Bus* bus = nullptr;

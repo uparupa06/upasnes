@@ -496,3 +496,7 @@ std::string word_to_hex(u16 value)
 
 	return ss.str();
 }
+
+void Cartridge::turn_subcycle_accuracy_off() {
+	ricoh_5a22->turn_subcycle_accuracy_off();
+}
