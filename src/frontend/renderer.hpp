@@ -176,13 +176,13 @@ public:
 
 		SDL_GetWindowSize(window, &window_width, &window_height);
 
-		int scale = std::max(1, std::min(
+		framebuffer_scale = std::max(1, std::min(
 			window_width / screen_width,
 			window_height / screen_height
 		));
 
-		float render_width  = static_cast<float>(screen_width * scale);
-		float render_height = static_cast<float>(screen_height * scale);
+		float render_width  = static_cast<float>(screen_width * framebuffer_scale);
+		float render_height = static_cast<float>(screen_height * framebuffer_scale);
 
 		SDL_UpdateTexture(
 			texture,
@@ -475,8 +475,10 @@ public:
 					if (!mouse || !mouse_captured) {
 						break;
 					}
-					mouse_dx += event.motion.xrel;
-					mouse_dy += event.motion.yrel;
+					if (framebuffer_scale) {
+						mouse_dx += event.motion.xrel / framebuffer_scale;
+						mouse_dy += event.motion.yrel / framebuffer_scale;
+					}
 					break;
 		    }
 		}
@@ -579,6 +581,9 @@ public:
 		return 1u;
 	}
 private:
+
+	int framebuffer_scale;
+
 	bool mouse = false;
 	bool mouse_captured = false;
 
