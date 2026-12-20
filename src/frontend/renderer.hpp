@@ -166,12 +166,7 @@ public:
 	}
 
 	u32 latch_mouse_report() {
-		u32 r = peek_mouse_report();
-		std::cout << "LATCHED " << std::hex << (int)r << "\n";
-		mouse_dx = 0;
-		mouse_dy = 0;
-
-		return r;
+		return peek_mouse_report();
 	}
 
 	// This displays the main screen
@@ -391,6 +386,8 @@ public:
 	void loop() {
 		SDL_Event event;
 		SDL_UpdateGamepads();
+		mouse_dx = 0;
+		mouse_dy = 0;
 		while (SDL_PollEvent(&event)) {
 		    switch (event.type) {
 			    case SDL_EVENT_QUIT:
@@ -399,11 +396,21 @@ public:
 			        break;
 
 			    case SDL_EVENT_KEY_DOWN:
-			    	if (event.key.key == SDLK_ESCAPE) {
-			    		running = false;
+			    	if (mouse && !event.key.repeat && event.key.scancode == SDL_SCANCODE_F10) {
+			    		set_mouse_captured(!mouse_captured);
+			    	} else if (mouse && !event.key.repeat && event.key.scancode == SDL_SCANCODE_F11) {
+			    		sensitivity++;
+			    		if (sensitivity > 2) {
+			    			sensitivity = 0;
+			    		}
 			    	}
 			    	break;
 
+			    case SDL_EVENT_WINDOW_FOCUS_LOST:
+			    	if (mouse && event.window.windowID == SDL_GetWindowID(window)) {
+			    		set_mouse_captured(false);
+			    	}
+			    	break;
 			    case SDL_EVENT_JOYSTICK_BUTTON_DOWN:
 			    	for (int i = 0; i < 2; ++i) {
 				        if (joysticks[i] &&
@@ -441,6 +448,13 @@ public:
 				    }
 				    break;
 				case SDL_EVENT_MOUSE_BUTTON_DOWN:
+					if (!mouse || event.button.windowID != SDL_GetWindowID(window)) {
+						break;
+					}
+					if (!mouse_captured) {
+						set_mouse_captured(true);
+						break;
+					}
 					if (event.button.button == SDL_BUTTON_LEFT) {
 						left_button = true;
 					} else {
@@ -448,6 +462,9 @@ public:
 					}
 					break;
 				case SDL_EVENT_MOUSE_BUTTON_UP:
+					if (!mouse || !mouse_captured) {
+						break;
+					}
 					if (event.button.button == SDL_BUTTON_LEFT) {
 						left_button = false;
 					} else {
@@ -455,6 +472,9 @@ public:
 					}
 					break;
 				case SDL_EVENT_MOUSE_MOTION:
+					if (!mouse || !mouse_captured) {
+						break;
+					}
 					mouse_dx += event.motion.xrel;
 					mouse_dy += event.motion.yrel;
 					break;
@@ -531,7 +551,23 @@ public:
 
 	void turn_mouse_support_on() {
 		mouse = true;
-		SDL_SetWindowRelativeMouseMode(window, true);
+		set_mouse_captured(true);
+	}
+
+	void set_mouse_captured(bool captured) {
+		if (!mouse || captured == mouse_captured) {
+			return;
+		}
+
+		mouse_captured = captured;
+		SDL_SetWindowRelativeMouseMode(window, captured);
+
+		if (!captured) {
+			left_button = false;
+			right_button = false;
+			mouse_dx = 0;
+			mouse_dy = 0;
+		}
 	}
 
 	bool has_mouse() {
@@ -544,6 +580,7 @@ public:
 	}
 private:
 	bool mouse = false;
+	bool mouse_captured = false;
 
 	// Main window
 	SDL_Window* window = nullptr;
@@ -603,6 +640,6 @@ private:
 	bool right_button = false;
 	float mouse_dx = 0;
 	float mouse_dy = 0;
-	u8 sensitivity = 1;
+	u8 sensitivity = 0;
 };
 

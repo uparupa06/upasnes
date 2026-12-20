@@ -408,15 +408,14 @@ void PPU::render_bg_scanline(BG& bg) {
 void PPU::fetch_objects() {
 
 	object_buffer.clear();
-	range_over = false;
-
+	
 	int first_object = 0;
 
 	if (oam.priority_rotation) {
 		first_object = (oam.reload >> 1) & 0x7F;
 	}
 
-	for (int n = 0; n < 128 && object_buffer.size() < MAX_OBJECTS; n++) {
+	for (int n = 0; n < 128; n++) {
 		int i = (first_object + n) & 0x7F;
 		u16 x_coordinate = oam.data[(4 * i) + 0];
 		u16 y_coordinate = oam.data[(4 * i) + 1];
@@ -490,6 +489,17 @@ void PPU::fetch_objects() {
 			}
 			object_buffer.push_back(obj);
 		} 
+	}
+
+	int tiles = 0;
+	for (int k = (int)object_buffer.size() - 1; k >= 0; k--) {
+		auto& o = object_buffer[k];
+		if (o.x_coordinate <= -o.width || o.x_coordinate >= 256) continue;
+		int n = o.width / 8;
+		if (tiles + n > 34) {
+			time_over = true;
+		}
+		tiles += n;
 	}
 
 }
@@ -972,6 +982,9 @@ void PPU::enter_vblank() {
 }
 
 void PPU::leave_vblank() {
+	range_over = false;
+	time_over = false;
+	
 	hvbjoy = hvbjoy & ~(0b1 << 7);
 	if (cpu) {
 		cpu->set_hvbjoy_flag(0b1 << 7, false);

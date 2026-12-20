@@ -434,5 +434,6 @@ void SA1::do_character_conversion() {
 		ccdma_tile += 2;
 		ccdma_bytes_to_read = 2 * 8 * bpp;
 		ccdma_reading_src = sda_iram_offset;
+		ccdma_irq = true;
 	}
 }
