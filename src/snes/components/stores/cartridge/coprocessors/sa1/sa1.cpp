@@ -77,12 +77,22 @@ u8 SA1::read_iram(SNESAddress addr, bool is_snes) {
 
 u8 SA1::read_bwram_block(SNESAddress addr, bool is_snes) {
 	SNESAddress bwram_address = map_bwram_block(addr, is_snes);
-
+	if (ccdma_active && is_snes) {
+		return read_full_bwram(bwram_address, is_snes);
+	}
 	if (!is_snes && sa1_bwram_source) {
 		return read_bwram_bitmap(bwram_address);
 	} else {
 		return read_full_bwram(bwram_address, is_snes);
 	}
+}
+
+u8 SA1::read_ccdma() {
+	if (ccdma_bytes_to_read == 0) {
+		do_character_conversion();
+	}
+	ccdma_bytes_to_read -= 1;
+	return iram[(ccdma_reading_src++) % iram.size()];
 }
 
 u8 SA1::read_lorom_block(SNESAddress addr, bool is_snes) {
@@ -113,6 +123,9 @@ u8 SA1::read_lorom_block(SNESAddress addr, bool is_snes) {
 u8 SA1::read_full_bwram(SNESAddress addr, bool is_snes) {
 	u8 bank = addr.bank & 3;
 	u32 index = addr.offset + (0x10000) * bank; 
+	if (is_snes && ccdma_active && addr.bank >= 0x40 && addr.bank <= 0x43) {
+		return read_ccdma();
+	}
 	return bwram[index];
 }
 
@@ -320,4 +333,106 @@ void SA1::signal_snes_irq() {
 
 void SA1::unsignal_snes_irq() {
 	cpu->unsignal_sa1_irq();
+}
+
+void SA1::do_sa1_dma() {
+	if (dma_enable) {
+		if (dma_char_conversion_enable) {
+			if (dma_char_conversion_type) {
+				std::cout << "AUTOMATIC CHARACTER CONVERSION DMA\n";
+			} else {
+				std::cout << "SEMI-AUTOMATIC CHARACTER CONVERSION DMA\n";
+			}
+			ccdma_base_src = sda_bwram_offset;
+			ccdma_tile = 0;
+			do_character_conversion();
+			ccdma_active = true;
+			ccdma_irq = true;
+
+		} else {
+			std::cout << "NORMAL DMA\n";
+		}
+	}
+}
+
+void SA1::do_character_conversion() {
+	if (dma_char_conversion_type) {
+		// AUTOMATIC CHARACTER CONVERSION
+
+		ccdma_dst = sda_iram_offset;
+		u32 temp_src = ccdma_src;
+
+		int bpp = 8 >> colour_depth;
+		int bp1 = (8 << virtual_vram_width) >> colour_depth;
+
+		for (int tile = 0; tile < 2; tile++) {
+			for (int row = 0; row < 8; row++) {
+
+				u32 t = ccdma_tile + tile;
+				u32 tx = t & ((1 << virtual_vram_width) - 1);
+				u32 ty = t >> virtual_vram_width;
+				ccdma_src = ccdma_base_src + ty * 8 * bp1 + tx * bpp + row * bp1;
+
+				int pixels_read = 0;
+				std::vector<u8> pixels {};
+
+				int cd = 0;
+
+				while (pixels_read < 8) {
+					switch (colour_depth) {
+						case 0:
+							cd = 8;
+							pixels_read++;
+							pixels.push_back(bwram[ccdma_src % bwram.size()]);
+							break;
+						case 1:
+							cd = 4;
+							pixels.push_back((bwram[ccdma_src % bwram.size()] >> 0) & 0xF);
+							pixels.push_back((bwram[ccdma_src % bwram.size()] >> 4) & 0xF);
+							pixels_read += 2;
+							break;
+						case 2:
+							cd = 2;
+							pixels.push_back((bwram[ccdma_src % bwram.size()] >> 0) & 0x3);
+							pixels.push_back((bwram[ccdma_src % bwram.size()] >> 2) & 0x3);
+							pixels.push_back((bwram[ccdma_src % bwram.size()] >> 4) & 0x3);
+							pixels.push_back((bwram[ccdma_src % bwram.size()] >> 6) & 0x3);
+							pixels_read += 4;
+							break;
+						default:
+							cd = 2;
+							pixels_read++;
+							pixels.push_back(0);
+							break;
+					}
+					ccdma_src++;
+				}
+
+				std::vector<u8> bitplane {};
+				for (int i = 0; i < cd; i++) {
+					bitplane.push_back(0);
+				}
+
+				int pi = 0;
+				for (auto p : pixels) {
+					for (int i = 0; i < cd; i++) {
+						u8& byte = bitplane[i];
+						bool bit = (p >> i) & 1;
+						byte |= (bit << (7 - pi));
+					}
+					pi++;
+				}
+
+				u32 tile_base = sda_iram_offset + tile * 8 * cd;
+				for (int i = 0; i < cd; i++) {
+					iram[(tile_base + row * 2 + (i >> 1) * 16 + (i & 1)) % iram.size()] = bitplane[i];
+				}
+
+			}
+		}
+
+		ccdma_tile += 2;
+		ccdma_bytes_to_read = 2 * 8 * bpp;
+		ccdma_reading_src = sda_iram_offset;
+	}
 }

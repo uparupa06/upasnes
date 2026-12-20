@@ -79,7 +79,8 @@ struct CPURegisters {
 };
 
 struct Port {
-	u16 shift = 0xFFFF;
+	u32 shift = 0xFFFF;
+	u8 length = 16;
 	u8 bits_read = 16;
 };
 
@@ -149,9 +150,9 @@ public:
 		if (addr.offset == JOYSER0_ADDRESS) {
 			u8 data1;
 			if (joyser.strobe) {
-				data1 = (get_controller_word(1) >> 15) & 1;
-			} else if (joyser.port1.bits_read < 16) {
-				data1 = (joyser.port1.shift >> (15 - joyser.port1.bits_read)) & 1;
+				data1 = renderer->has_mouse() ? 0 : ((get_controller_word(1) >> 15) & 1);
+			} else if (joyser.port1.bits_read < joyser.port1.length) {
+				data1 = (joyser.port1.shift >> (joyser.port1.length - 1 - joyser.port1.bits_read)) & 1;
 				joyser.port1.bits_read++;
 			} else {
 				data1 = 1;
@@ -163,8 +164,8 @@ public:
 			u8 data1;
 			if (joyser.strobe) {
 				data1 = (get_controller_word(2) >> 15 & 1);
-			} else if (joyser.port2.bits_read < 16) {
-				data1 = (joyser.port2.shift >> (15 - joyser.port2.bits_read)) & 1;
+			} else if (joyser.port2.bits_read < joyser.port2.length) {
+				data1 = (joyser.port2.shift >> (joyser.port2.length - 1 - joyser.port2.bits_read)) & 1;
 				joyser.port2.bits_read++;
 			} else {
 				data1 = 1;
@@ -277,15 +278,27 @@ public:
 		if (addr.offset == JOYSER0_ADDRESS) {
 			bool new_strobe = value & 1;
 			if (new_strobe) {
-				joyser.port1.shift = get_controller_word(1);
+				if (!renderer->has_mouse()) {
+					joyser.port1.shift = get_controller_word(1);
+				}
 				joyser.port2.shift = get_controller_word(2);
 			}
 			if (joyser.strobe && !new_strobe) {
+				if (renderer->has_mouse()) {
+					joyser.port1.shift = renderer->latch_mouse_report();
+				}
 				joyser.port1.bits_read = 0;
 				joyser.port2.bits_read = 0;
 			}
 			joyser.strobe = new_strobe;
 		}
+	}
+
+	void auto_joypad_read() {
+		joyser.port1.shift = renderer->has_mouse() ? renderer->peek_mouse_report() : get_controller_word(1);
+	    joyser.port1.bits_read = 16;
+	    joyser.port2.shift = get_controller_word(2);
+	    joyser.port2.bits_read = 16;
 	}
 
 	void signal_nmi_start() {
@@ -356,6 +369,9 @@ public:
 			return 0xFFFF;
 		}
 		if (port == 1) {
+			if (renderer->has_mouse()) {
+				return renderer->get_mouse_msb();
+			}
 			return ((u16)(renderer->get_joypad(JOY1H_ADDRESS)) << 8) | renderer->get_joypad(JOY1L_ADDRESS);
 		}
 		if (port == 2) {
@@ -381,6 +397,12 @@ public:
 	u8 read_vector(u16 address) override;
 	
 	void turn_subcycle_accuracy_off();
+
+	void turn_mouse_support_on() {
+		renderer->turn_mouse_support_on();
+		joyser.port1.length = 32;
+		joyser.port1.bits_read = 32;
+	}
 
 private:
 

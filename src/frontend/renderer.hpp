@@ -1,6 +1,7 @@
 #pragma once
 #include "common.hpp"
 #include <vector>
+#include <algorithm>
 
 #define JOY1L_ADDRESS 0x4218
 #define JOY1H_ADDRESS 0x4219
@@ -127,7 +128,7 @@ public:
 			if (!gamepad_1) std::cout << "Gamepad 1 open failed\n";
 		}
 		if (gp_count > 1) {
-			gamepad_2 = SDL_OpenGamepad(gp_ids[0]);
+			gamepad_2 = SDL_OpenGamepad(gp_ids[1]);
 			if (!gamepad_2) std::cout << "Gamepad 2 open failed\n";
 		}
 
@@ -136,6 +137,14 @@ public:
 	}
 
 	u8 get_joypad(u16 offset) {
+		if (mouse) {
+			if (offset == JOY1L_ADDRESS) {
+				return (right_button << 7) | (left_button << 6) | (sensitivity << 4) | 0x01;
+			}
+			if (offset == JOY1H_ADDRESS) {
+				return 0x00;
+			}
+		}
 		switch (offset) {
 			case JOY1L_ADDRESS: return joy1l;
 			case JOY1H_ADDRESS: return joy1h;
@@ -143,6 +152,26 @@ public:
 			case JOY2H_ADDRESS: return joy2h;
 		}
 		return 0xFF;
+	}
+
+	u32 peek_mouse_report() {
+		int dx = std::clamp(mouse_dx, -127.0f, 127.0f);
+		int dy = std::clamp(mouse_dy, -127.0f, 127.0f);
+
+		u8 xb = (dx < 0 ? 0x80 : 0) | std::abs(dx);
+		u8 yb = (dy < 0 ? 0x80 : 0) | std::abs(dy);
+		u32 hi = (right_button << 7) | (left_button << 6) | (sensitivity << 4) | 0x01;
+		
+		return (hi << 16) | (yb << 8) | xb;
+	}
+
+	u32 latch_mouse_report() {
+		u32 r = peek_mouse_report();
+		std::cout << "LATCHED " << std::hex << (int)r << "\n";
+		mouse_dx = 0;
+		mouse_dy = 0;
+
+		return r;
 	}
 
 	// This displays the main screen
@@ -364,47 +393,71 @@ public:
 		SDL_UpdateGamepads();
 		while (SDL_PollEvent(&event)) {
 		    switch (event.type) {
-		    case SDL_EVENT_QUIT:
-		    case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
-		        running = false;
-		        break;
+			    case SDL_EVENT_QUIT:
+			    case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
+			        running = false;
+			        break;
 
-		    case SDL_EVENT_JOYSTICK_BUTTON_DOWN:
-		    	for (int i = 0; i < 2; ++i) {
-			        if (joysticks[i] &&
-			            SDL_GetJoystickID(joysticks[i]) == event.jbutton.which) {
+			    case SDL_EVENT_KEY_DOWN:
+			    	if (event.key.key == SDLK_ESCAPE) {
+			    		running = false;
+			    	}
+			    	break;
 
-			            controllers[i].buttons[event.jbutton.button] = true;
-			            break;
-			        }
-			    }
-			    break;
+			    case SDL_EVENT_JOYSTICK_BUTTON_DOWN:
+			    	for (int i = 0; i < 2; ++i) {
+				        if (joysticks[i] &&
+				            SDL_GetJoystickID(joysticks[i]) == event.jbutton.which) {
 
-		    case SDL_EVENT_JOYSTICK_BUTTON_UP:
-		        for (int i = 0; i < 2; ++i) {
-			        if (joysticks[i] &&
-			            SDL_GetJoystickID(joysticks[i]) == event.jbutton.which) {
+				            controllers[i].buttons[event.jbutton.button] = true;
+				            break;
+				        }
+				    }
+				    break;
 
-			            controllers[i].buttons[event.jbutton.button] = false;
-			            break;
-			        }
-			    }
-			    break;
+			    case SDL_EVENT_JOYSTICK_BUTTON_UP:
+			        for (int i = 0; i < 2; ++i) {
+				        if (joysticks[i] &&
+				            SDL_GetJoystickID(joysticks[i]) == event.jbutton.which) {
 
-		    case SDL_EVENT_JOYSTICK_AXIS_MOTION:
-		    	for (int i = 0; i < 2; ++i) {
-			        if (joysticks[i] &&
-			            SDL_GetJoystickID(joysticks[i]) == event.jaxis.which) {
+				            controllers[i].buttons[event.jbutton.button] = false;
+				            break;
+				        }
+				    }
+				    break;
 
-			        	if (event.jaxis.axis == 0) {
-			        		controllers[i].axis_x = event.jaxis.value;
-			        	} else {
-			        		controllers[i].axis_y = event.jaxis.value;
-			        	}
-			            break;
-			        }
-			    }
-			    break;
+			    case SDL_EVENT_JOYSTICK_AXIS_MOTION:
+			    	for (int i = 0; i < 2; ++i) {
+				        if (joysticks[i] &&
+				            SDL_GetJoystickID(joysticks[i]) == event.jaxis.which) {
+
+				        	if (event.jaxis.axis == 0) {
+				        		controllers[i].axis_x = event.jaxis.value;
+				        	} else {
+				        		controllers[i].axis_y = event.jaxis.value;
+				        	}
+				            break;
+				        }
+				    }
+				    break;
+				case SDL_EVENT_MOUSE_BUTTON_DOWN:
+					if (event.button.button == SDL_BUTTON_LEFT) {
+						left_button = true;
+					} else {
+						right_button = true;
+					}
+					break;
+				case SDL_EVENT_MOUSE_BUTTON_UP:
+					if (event.button.button == SDL_BUTTON_LEFT) {
+						left_button = false;
+					} else {
+						right_button = false;
+					}
+					break;
+				case SDL_EVENT_MOUSE_MOTION:
+					mouse_dx += event.motion.xrel;
+					mouse_dy += event.motion.yrel;
+					break;
 		    }
 		}
 
@@ -476,7 +529,22 @@ public:
 
 	std::vector<u32> framebuffer;
 
+	void turn_mouse_support_on() {
+		mouse = true;
+		SDL_SetWindowRelativeMouseMode(window, true);
+	}
+
+	bool has_mouse() {
+		return mouse;
+	}
+
+	u16 get_mouse_msb() {
+		// Returns MSB of SNES mouse
+		return 1u;
+	}
 private:
+	bool mouse = false;
+
 	// Main window
 	SDL_Window* window = nullptr;
 	SDL_Renderer* renderer = nullptr;
@@ -529,5 +597,12 @@ private:
 	SDL_JoystickID gamepad_id;
 	SDL_Gamepad* gamepad_1 = nullptr;
 	SDL_Gamepad* gamepad_2 = nullptr;
+
+	// Mouse support
+	bool left_button = false;
+	bool right_button = false;
+	float mouse_dx = 0;
+	float mouse_dy = 0;
+	u8 sensitivity = 1;
 };
 

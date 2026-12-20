@@ -43,6 +43,7 @@ SNES::SNES() : master_cycle(0) {
 void SNES::load_cartridge(const std::string& directory, const std::string& game_name) {
 	std::cout << "LOADING CARTRIDGE!";
 	bus->load_cartridge(directory, ricoh_5a22, game_name);
+	bus->connect_cpu_to_cartridge(ricoh_5a22);
 	Region region = bus->get_cartridge_region();
 	ppu->set_region(region);
 	spc_700->set_region(region);

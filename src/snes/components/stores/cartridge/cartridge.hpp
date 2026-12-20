@@ -376,6 +376,7 @@ public:
 		is_fastrom_cartridge = (header.map_mode & 0x10) != 0;
 		
 		is_rendering_ranger_r2 = detect_rendering_ranger_r2();
+		is_mario_paint = detect_mario_paint();
 
 		std::cout << header.title << "\n";
 
@@ -390,14 +391,23 @@ public:
 		        header.game_code[2] == 0x43 &&  header.game_code[3] == 0x4a;
 	}
 
+	bool detect_mario_paint() {
+		return header.maker_code[0] == 0xE6 && header.maker_code[1] == 0x68 &&
+		        header.game_code[0] == 0xD0 &&  header.game_code[1] == 0x04 &&
+		        header.game_code[2] == 0x22 &&  header.game_code[3] == 0x0E;	
+	}
+
 	void connect_cpu(Ricoh5A22* cpu) {
+		ricoh_5a22 = cpu;
 	    std::visit([&](auto& m) { m.connect_cpu(cpu); }, mapper);
 	    superfx.connect_cpu(cpu);
-
 	    // SA-1 games will always disable sub-cycle accuracy off (even if half cycles are being forced)
 	    // If it isn't rendering ranger R2 and half-cycles are not being forced and it is a non-SA1 game, then turn sub-cycle accuracy off
 	    if (hardware.coprocessor == Coprocessor::SA1 || (!is_rendering_ranger_r2 && !HALF_CYCLES)) {
 			turn_subcycle_accuracy_off();
+	    }
+	    if (is_mario_paint) {
+	    	turn_mouse_support_on();
 	    }
 	}
 
@@ -554,12 +564,15 @@ public:
 	}
 
 	void turn_subcycle_accuracy_off();
+	void turn_mouse_support_on();
 
 private:
 	u8 mapping; // Stores cartridge's mapping
 	bool is_fastrom_cartridge = false;
 	bool fastrom_enabled = false;
 	bool is_rendering_ranger_r2 = false;
+	bool is_mario_paint = false;
+
 	i64 penalty_value = 0;
 	CartridgeHeader header;
 	CartridgeHardware hardware;

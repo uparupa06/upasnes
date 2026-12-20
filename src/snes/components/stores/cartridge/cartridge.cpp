@@ -500,3 +500,7 @@ std::string word_to_hex(u16 value)
 void Cartridge::turn_subcycle_accuracy_off() {
 	ricoh_5a22->turn_subcycle_accuracy_off();
 }
+
+void Cartridge::turn_mouse_support_on() {
+	ricoh_5a22->turn_mouse_support_on();
+}

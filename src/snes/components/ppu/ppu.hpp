@@ -99,10 +99,10 @@ public:
 
 	bool get_auto_joypad_busy() {
 		bool reading_joypad =
-			(vcounter > 225  && vcounter < 228)  ||
-			(vcounter == 225 && hcounter >= 75)  ||
-			(vcounter == 228 && hcounter <= 202);
-		auto_joypad_busy = (auto_read_enabled && reading_joypad);
+    		(vcounter > 225 && vcounter < 228) ||
+   		    (vcounter == 225 && hcounter >= 33) ||
+    		(vcounter == 228 && hcounter < 66);
+    	auto_joypad_busy = (auto_read_enabled && reading_joypad);
 		return auto_joypad_busy;
 	}
 

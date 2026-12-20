@@ -345,9 +345,9 @@ public:
 	}
 
 	// DMA
-	void do_sa1_dma() {
-		std::cout << "SA-1 DMA NOT IMPLEMENTED\n";
-	}
+	void do_sa1_dma();
+	u8 read_ccdma();
+	void do_character_conversion();
 
 	// Arithmetic
 	i64 accumulator = 0;
@@ -818,6 +818,7 @@ private:
 	bool dma_char_conversion_enable = false;
 	bool dma_priority = false;
 	bool dma_enable = false;
+	bool ccdma_active = false;
 
 	void write_DCNT(u8 value) {
 		dma_source_device = value & 3;
@@ -937,10 +938,25 @@ private:
 	u8 virtual_vram_width = 0;
 	bool terminate_character_conversion_1 = false;
 
+	int ccdma_src = 0;
+	int ccdma_dst = 0;
+	int ccdma_base_src = 0;
+	int ccdma_tile = 0;
+
+	int ccdma_reading_src = 0;
+	int ccdma_bytes_to_read = 0;
+
 	void write_CDMA(u8 value) {
 		colour_depth = value & 3;
 		virtual_vram_width = (value >> 2) & 7;
 		terminate_character_conversion_1 = (value >> 7) & 1;
+
+		if (terminate_character_conversion_1) {
+			dma_char_conversion_enable = false;
+			dma_enable = false;
+			ccdma_active = false;
+			std::cout << "DISABLED DMA\n";
+		}
 	}
 
 	// SDA

@@ -955,6 +955,9 @@ void PPU::leave_hblank() {
 }
 
 void PPU::enter_vblank() {
+	if (cpu && auto_read_enabled) {
+		cpu->auto_joypad_read();
+	}
 	frame_finished = true;
 	hvbjoy = hvbjoy | (0b1 << 7);
 	if (cpu) {
