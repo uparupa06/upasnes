@@ -348,6 +348,7 @@ public:
 	void do_sa1_dma();
 	u8 read_ccdma();
 	void do_character_conversion();
+	void semi_automatic_character_conversion();
 
 	// Arithmetic
 	i64 accumulator = 0;
@@ -827,6 +828,9 @@ private:
 		dma_char_conversion_enable = (value >> 5) & 1;
 		dma_priority = (value >> 6) & 1;
 		dma_enable = (value >> 7) & 1;
+		if (!dma_enable) {
+			semi_auto_line = 0;
+		}
 	}
 
 	// DTC
@@ -851,10 +855,12 @@ private:
 	u8 brf[16] {};
 
 	void write_BRF(u8 value, u16 offset) {
-		if ((offset & 0xFFF0) != 0x2240) {
-			return;
-		}
 		brf[offset & 0xF] = value;
+
+		bool cc2 = dma_enable && dma_char_conversion_enable && !dma_char_conversion_type;
+		if (cc2 && (offset == 0x2247 || offset == 0x224F)) {
+			semi_automatic_character_conversion();
+		}
 	}
 
 	// MCNT
@@ -941,7 +947,10 @@ private:
 	int ccdma_src = 0;
 	int ccdma_dst = 0;
 	int ccdma_base_src = 0;
+	int ccdma_base_dst = 0;
 	int ccdma_tile = 0;
+
+	int semi_auto_line = 0;
 
 	int ccdma_reading_src = 0;
 	int ccdma_bytes_to_read = 0;

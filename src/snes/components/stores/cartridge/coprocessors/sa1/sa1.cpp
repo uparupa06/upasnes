@@ -344,11 +344,11 @@ void SA1::do_sa1_dma() {
 				std::cout << "SEMI-AUTOMATIC CHARACTER CONVERSION DMA\n";
 			}
 			ccdma_base_src = sda_bwram_offset;
+			ccdma_base_dst = sda_iram_offset;
 			ccdma_tile = 0;
 			do_character_conversion();
 			ccdma_active = true;
 			ccdma_irq = true;
-
 		} else {
 			std::cout << "NORMAL DMA\n";
 		}
@@ -436,4 +436,23 @@ void SA1::do_character_conversion() {
 		ccdma_reading_src = sda_iram_offset;
 		ccdma_irq = true;
 	}
+}
+
+void SA1::semi_automatic_character_conversion() {
+	int bpp = 8 >> colour_depth;
+	const u8* pixels = &brf[(semi_auto_line & 1) * 8];
+
+	u32 addr = dda_iram_offset & ~(16 * bpp - 1);
+	addr += (semi_auto_line >> 3) * 8 * bpp;
+	addr += (semi_auto_line & 7) * 2;
+
+	for (int plane = 0; plane < bpp; plane++) {
+		u8 byte = 0;
+		for (int x = 0; x < 8; x++) {
+			byte |=  ((pixels[x] >> plane) & 1) << (7 - x);
+		}
+		iram[(addr + (plane >> 1) * 16 + (plane & 1)) % iram.size()] = byte;
+	}
+
+	semi_auto_line = (semi_auto_line + 1) & 15;
 }

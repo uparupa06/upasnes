@@ -12,6 +12,9 @@ constexpr int HBLANK_DOTS = 278;
 constexpr int CPU_PAUSE = 134;
 constexpr i64 PPU_CYCLE = 1;
 
+// CHANGE BACK TO (REMOVE FIRST LINE)
+constexpr int RENDER_DOT = 128;
+
 constexpr int HDMA_INIT_DOT = 6;
 constexpr int HDMA_TRANSFER_DOT = 278;
 
@@ -45,7 +48,7 @@ void PPU::window_mask(std::array<Pixel, 512>& scanline, bool window1_enabled, bo
 // Note: tile caching cannot apply here
 Pixel PPU::fetch_mode7_pixel(BG& bg, u16 xcounter) {
 	int screen_x = mode7.horizontal_flip ? 255 - xcounter : xcounter;
-	int screen_y = vcounter - 1;
+	int screen_y = vcounter; // CHANGE BACK TO vcounter - 1
 	if (mode7.vertical_flip) {
 		screen_y = 255 - screen_y;
 	}
@@ -265,7 +268,7 @@ void PPU::render_bg_scanline(BG& bg) {
 			int hofs_x, hofs_y;
 			if (bg.mosaic) {
 				hofs_x = xcounter - (xcounter % (mosaic_size + 1));
-				hofs_y = vcounter - (vcounter % (mosaic_size + 1));
+				hofs_y = vcounter - ((vcounter - 1) % (mosaic_size + 1)); // CHANGE BACK TO hofs_y = vcounter - ((vcounter - 1) % (mosaic_size + 1)); 
 			} else {
 				hofs_x = xcounter;
 				hofs_y = vcounter;
@@ -308,14 +311,14 @@ void PPU::render_bg_scanline(BG& bg) {
 				}
 			}
 
-			vofs = vofs + 1;
+			// CHANGE BACK TO vofs = vofs + 1;
 			
+			u16 entry = get_tile(bg, hofs, vofs);
+
 			int bg_x = hofs & 0x3FF;
 			int bg_y = vofs & 0x3FF;
 			int pixel_x = bg_x & 7;
 			int pixel_y = bg_y & 7;
-
-			u16 entry = get_tile(bg, hofs, vofs);
 
 			int tile_number = entry & 0x3FF;
 			bool hflip = entry & 0x4000;
@@ -461,7 +464,7 @@ void PPU::fetch_objects() {
 		int render_width  = hires_mode ? width : (2 * width);
 		int render_height = hires_mode ? height : (2 * height);
 
-		int line_in_sprite = (vcounter - y_coordinate) & 0xFF;
+		int line_in_sprite = (vcounter - 1 - y_coordinate) & 0xFF; // CHANGE BACK TO vcounter - y_coordinate
 
 		if (line_in_sprite < height) {
 			Object obj;
@@ -788,7 +791,8 @@ void PPU::clear_framebuffer(std::vector<u32>& f) {
 }
 
 void PPU::add_to_framebuffer(std::vector<u32>& f, std::array<Pixel, 512>& line) {
-	int idx1 = screen_width * (2 * vcounter);
+
+	int idx1 = screen_width * (2 * (vcounter - 1)); // CHANGE BACK TO vcounter rather than vcounter - 1
 
 	for (int i = 0; i < screen_width; i++) {
 		f[idx1 + i] = convert_to_rgba(line[i].colour);
@@ -893,9 +897,11 @@ void PPU::render_scanline() {
 	}
 
 	std::array<Pixel, 512> final_scanline;
-	
-	int idx1 = screen_width * (2 * vcounter);
-	int idx2 = screen_width * ((2 * vcounter) + 1);
+			
+	// CHANGE BACK TO (remove row, replace row with vcounter)
+	int row = vcounter - 1;
+	int idx1 = screen_width * (2 * row);
+	int idx2 = screen_width * ((2 * row) + 1);
 	
 	if (forced_blank) {
 		for (int i = 0; i < screen_width; i++) {
@@ -1025,7 +1031,7 @@ void PPU::update_vblank() {
 void PPU::end_scanline() {
 	int visible_lines = overscan_mode ? overscan_vcount : no_overscan_vcount;
 	if (vcounter >= 0 && vcounter < visible_lines) {
-		render_scanline();
+		// CHANGE BACK TO render_scanline();
 	}
 	vcounter += 1;
 	update_vblank();
@@ -1047,6 +1053,12 @@ void PPU::tick_component() {
 	if (hcounter == DOTS_PER_LINE) {
 		hcounter = 0;
 		end_scanline();
+	}
+
+	// CHANGE BACK TO (REMOVE NEXT 4 LINES)
+	int first_vblank_line = overscan_mode ? 240 : 225;
+	if (hcounter == RENDER_DOT && vcounter >= 1 && vcounter < first_vblank_line) {
+		render_scanline();
 	}
 
 	update_hblank();

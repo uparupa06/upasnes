@@ -147,6 +147,9 @@ inline Store* Bus::route(SNESAddress address) {
 }
 
 i64 Bus::component_penalty(SNESAddress address) {
+	if (address.offset >= PPU_PORTS_SECTION && address.offset < 0x2200) {
+		return 0;
+	}
 	if (address.offset >= CPU_PORTS_SECTION && address.offset < CPU_PORTS_NON_PENALTY_SECTION) {
 		return CPU_PORTS_PENALTY;
 	}
