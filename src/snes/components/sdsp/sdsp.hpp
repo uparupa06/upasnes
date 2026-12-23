@@ -168,6 +168,17 @@ public:
 		envelope_state = EnvelopeState::RELEASE;
 	}
 
+	// Might fix Super Punch Out?
+	void force_off() {
+		envelope_state = EnvelopeState::RELEASE;
+		envelope = 0;
+		current_sample = 0;
+		final_sample = 0;
+		envx = 0;
+		outx = 0;
+		active = false;
+	}
+
 	bool endx() { // <- IMPORTANT
 		return endx_flag;
 	}
@@ -349,6 +360,11 @@ public:
 			echo_disable = (flg & 0x20);
 			mute_all = (flg & 0x40);
 			soft_reset = (flg & 0x80);
+			if (soft_reset) {
+				for (auto& v : voices) {
+					v.force_off();
+				}
+			}
 			break;
 		case 0x7C:
 			for (auto& v : voices) {
@@ -463,6 +479,9 @@ public:
 
 				//if (kon_delay[v] == 0) {
 					voices[v].key_on(dir);
+					if (soft_reset) {
+						voices[v].force_off();
+					}
 					kon_delay_active &= ~(1 << v);
 					kon_delay[v] = 0;
 				//}

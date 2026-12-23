@@ -202,7 +202,8 @@ public:
 			u16 result = multiplier.WRMPYA * multiplier.WRMPYB;
 			multiplier.RDMPYL = get_lo(result);
 			multiplier.RDMPYH = get_hi(result);
-
+			divisor.RDDIVL = value;
+			divisor.RDDIVH = 0;
 			multiplier.half_cycles_since_init = MULTIPLIER_HALF_CYCLES;
 			multiplier.completed = true;
 		}
@@ -271,7 +272,7 @@ public:
 			ppu->v_time_target = (mregs.VTIMEH << 8) | mregs.VTIMEL;
 		}
 		if (addr.offset == VTIMEH_ADDRESS) {
-			mregs.VTIMEH = value;
+			mregs.VTIMEH = value & 1;
 			ppu->v_time_target = (mregs.VTIMEH << 8) | mregs.VTIMEL;
 		}
 

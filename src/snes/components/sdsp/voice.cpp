@@ -255,6 +255,11 @@ void Voice::tick(Sample modulation, Sample noise) {
 
 			if (!active) {
 				current_sample = 0;
+
+				// Below might fix Super Punch Out?
+				final_sample = 0;
+				envx = 0;
+				outx = 0;
 				return;
 			}
 

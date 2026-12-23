@@ -164,13 +164,20 @@ public:
 
 	bool register_enabled_for_hdma() const { return hdma_reg_enabled; }
 
+	void update_a1tl_a1th() {
+		a1tl = get_lo(a1_address);
+		a1th = get_hi(a1_address);
+	}
+	
 	// a1b stays put
 	void increment_a_bus() {
 		a1_address++;
+		update_a1tl_a1th();
 	}
 
 	void decrement_a_bus() {
 		a1_address--;
+		update_a1tl_a1th();
 	}
 
 	void set_table_address(u16 value) {
