@@ -225,6 +225,10 @@ u8 Bus::read(u32 addr, bool is_dma) {
 
 void Bus::load_cartridge(const std::string& directory, Ricoh5A22* ricoh, const std::string& game_name) {
 	cartridge->load_cartridge(directory, ricoh, game_name);
+
+	if (cartridge->has_st011()) {
+		dma->set_has_st011();
+	}
 }
 
 void Bus::enable_test_mode() {
@@ -251,4 +255,8 @@ void Bus::test_poke(u32 addr, u8 value) {
 
 void Bus::turn_spc_700_subcycle_accuracy_off() {
 	apu->turn_subcycle_accuracy_off();
+}
+
+void Bus::advance_st011() {
+	cartridge->advance_st011();
 }

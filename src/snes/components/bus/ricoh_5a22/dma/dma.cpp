@@ -160,6 +160,10 @@ void DMA::tick_gpdma() {
 
 				gpdma.ch->update_das(gpdma.byte_counter);
 
+				if (has_st011) {
+					bus->advance_st011();
+				}
+
 				if (gpdma.byte_counter == 0) {
 					gpdma.ch->disable_gpdma();
 					gpdma.ch = get_earliest_gpdma_channel();

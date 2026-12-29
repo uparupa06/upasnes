@@ -274,6 +274,13 @@ public:
 		cpu_tick();
 	}
 
+	void advance_st011() { // Hayazashi Nidan Morita Shogi 1 relies on this fix
+		cpu_tick();
+		cpu_tick();
+		// Game for some reason carries out a DMA transfer and the ST011 needs to be ticked during that
+		// Just tick it two times, seems to work (for now?)
+	}
+
 	// dsp.cpp
 	void cpu_tick();
 	void do_alu(u32 instruction);

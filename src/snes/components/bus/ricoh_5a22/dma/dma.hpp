@@ -631,12 +631,18 @@ public:
 		this->cpu = cpu;
 	}
 
+	void set_has_st011() {
+		has_st011 = true;
+	}
+
 private:
 	i64* cpu_cycle = nullptr;
 	DMAChannel channels[8] {};
 	Bus* bus = nullptr;
 	PPU* ppu = nullptr;
 	Ricoh5A22* cpu = nullptr;
+
+	bool has_st011 = false;
 
 	u8 mdmaen_value = 0; // raw last-written value, for readback of $420B
 	u8 hdmaen_value = 0; // raw last-written value, for readback of $420C

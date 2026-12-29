@@ -566,6 +566,14 @@ public:
 	void turn_subcycle_accuracy_off();
 	void turn_mouse_support_on();
 
+	bool has_st011() {
+		return hardware.coprocessor == Coprocessor::DSP && hardware.dsp_revision == DSPRevision::ST011;
+	}
+
+	void advance_st011() {
+		dsp.advance_st011();
+	}
+
 private:
 	u8 mapping; // Stores cartridge's mapping
 	bool is_fastrom_cartridge = false;

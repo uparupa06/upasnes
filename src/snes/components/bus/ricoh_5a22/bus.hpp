@@ -93,6 +93,8 @@ public:
 
 	void turn_spc_700_subcycle_accuracy_off();
 
+	void advance_st011();
+
 private:
 	WaitCallback callback;
 	u8 data_bus;
