@@ -18,7 +18,11 @@ For these games, download all of the firmware as was used by bsnes for versions 
 
 ST018 support is yet to be added.
 
-### SA-1/CX4/OBC1/S-DD1/SPC7110 Games
+### SA-1 Games
+No set-up is required for games with this chip.
+Only major games using the SA-1 chip (Super Mario RPG, Kirby Super Star) are fully supported. Other games will boot but require features that have only been implemented partially or not at all.
+
+### CX4/OBC1/S-DD1/SPC7110 Games
 SUPPORT FOR THESE COPROCESSORS IS STILL TO BE ADDED
 No set-up required.
 
