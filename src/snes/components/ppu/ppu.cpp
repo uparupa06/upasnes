@@ -206,15 +206,18 @@ void PPU::render_oam_view() {
 	}
 }
 
-void PPU::push_pixel(BG& bg, Pixel px, int& dot) {
-	bg.main_scanline[dot] = px;
-	bg.sub_scanline[dot]  = px;
-	dot++;
-
-	if (!hires_mode) {
-		bg.main_scanline[dot] = px;
-		bg.sub_scanline [dot]  = px;
+void PPU::push_pixel(BG& bg, const Pixel& px, int& dot, bool native_hires) {
+	if (native_hires) {
+		auto& line = (dot & 1) ? bg.main_scanline : bg.sub_scanline;
+		line[dot & ~1] = px;
+		line[dot | 1]  = px;
 		dot++;
+	} else {
+		bg.main_scanline[dot] = px;
+		bg.main_scanline[dot + 1] = px;
+		bg.sub_scanline[dot] = px;
+		bg.sub_scanline[dot + 1] = px;
+		dot += 2;
 	}
 }
 
@@ -223,7 +226,8 @@ u16 PPU::get_tile(BG& bg, int x, int y) {
 	y = y & 0x3FF;
 
 	int tile_shift = bg.character_size ? 4 : 3;
-	int tile_x = x >> tile_shift;
+	bool wide = bg.layer != 3 && (bg_mode == 5 || bg_mode == 6);
+	int tile_x = x >> (wide ? 4 : tile_shift);
 	int tile_y = y >> tile_shift;
 
 	int map_width_tiles = bg.horizontal_tilemap_count ? 64 : 32;
@@ -255,15 +259,17 @@ u16 PPU::get_tile(BG& bg, int x, int y) {
 void PPU::render_bg_scanline(BG& bg) {
 	Pixel fetched_pixel;
 
-	int sub_px = bg.bghofs & 7;
+	const bool native_hires = (bg_mode == 5 || bg_mode == 6);
+	int sub_px = (native_hires ? bg.bghofs * 2 : bg.bghofs) & 7;
 	int dot = 0;
 	
 	while (dot < 512) {
 
-		u16 xcounter = hires_mode ? dot : (dot >> 1);
+		u16 xcounter = native_hires ? dot : (dot >> 1);
+
 		if (bg_mode == 7) {
 			fetched_pixel = fetch_mode7_pixel(bg, xcounter);
-			push_pixel(bg, fetched_pixel, dot);
+			push_pixel(bg, fetched_pixel, dot, false);
 		} else {
 			int hofs_x, hofs_y;
 			if (bg.mosaic) {
@@ -273,8 +279,12 @@ void PPU::render_bg_scanline(BG& bg) {
 				hofs_x = xcounter;
 				hofs_y = vcounter;
 			}
+
+			if (native_hires && screen_interlacing) {
+				hofs_y = hofs_y * 2 + field;
+			}
 			
-			int hofs = hofs_x + bg.bghofs;
+			int hofs = hofs_x + (native_hires ? bg.bghofs * 2 : bg.bghofs);
 			int vofs = hofs_y + bg.bgvofs;
 
 			// Offset per tile...
@@ -287,10 +297,10 @@ void PPU::render_bg_scanline(BG& bg) {
 
 			if (bg_mode == 2 || bg_mode == 4) {
 				int hval, vval;
-
+				int lx = native_hires ? (xcounter >> 1) : xcounter;
 				if (bg_mode == 2) {
-					hval = get_tile(bg3, (hofs & 7) | (((xcounter - 8) & ~7) + (bg3.bghofs & ~7)), bg3.bgvofs);
-					vval = get_tile(bg3, (hofs & 7) | (((xcounter - 8) & ~7) + (bg3.bghofs & ~7)), bg3.bgvofs + 8);
+					hval = get_tile(bg3, (hofs & 7) | (((lx - 8) & ~7) + (bg3.bghofs & ~7)), bg3.bgvofs);
+					vval = get_tile(bg3, (hofs & 7) | (((lx - 8) & ~7) + (bg3.bghofs & ~7)), bg3.bgvofs + 8);
 				} else {
 					int val = get_tile(bg3, (hofs & 7) | (((xcounter - 8) & ~7) + (bg3.bghofs & ~7)), bg3.bgvofs);
 					if (val & 0x8000) {
@@ -303,11 +313,12 @@ void PPU::render_bg_scanline(BG& bg) {
 				}
 
 				if (hval & valid_bit) {
-					hofs = (hofs & 7) | ((xcounter & ~7) + (hval & ~7));
+					int column = (lx & ~7) + (hval & ~7);
+					hofs = native_hires ? ((column << 1) | (hofs & 15)) : (column | (hofs & 7));
 				}
 
 				if (vval & valid_bit) {
-					vofs = vcounter + vval;
+					vofs = hofs_y + vval;
 				}
 			}
 
@@ -327,12 +338,12 @@ void PPU::render_bg_scanline(BG& bg) {
 			int palette  = (entry >> 10) & 0x7;
 			int priority = (entry >> 13) & 0x1;
 
-			if (bg.character_size) {
+			if (bg.character_size || native_hires) {
 				int sub_x = (bg_x >> 3) & 1;
-				int sub_y = (bg_y >> 3) & 1;
+				int sub_y = bg.character_size ? ((bg_y >> 3) & 1) : 0;
 
 				if (hflip) { sub_x ^= 1; }
-				if (vflip) { sub_y ^= 1; }
+				if (vflip && bg.character_size) { sub_y ^= 1; }
 
 				tile_number += sub_x;
 				tile_number += sub_y * 16;
@@ -390,7 +401,7 @@ void PPU::render_bg_scanline(BG& bg) {
 				px.transparent = (colour == 0);
 				px.colour = snes_colour;
 			
-				push_pixel(bg, px, dot);
+				push_pixel(bg, px, dot, native_hires);
 
 				sub_px++;
 			}
@@ -466,7 +477,7 @@ void PPU::fetch_objects() {
 
 		int line_in_sprite = (vcounter - 1 - y_coordinate) & 0xFF; // CHANGE BACK TO vcounter - y_coordinate
 
-		if (line_in_sprite < height) {
+		if (line_in_sprite < (obj_interlacing ? height / 2 : height)) {
 			Object obj;
 
 			/*std::cout << "Object index" << (int)(i) << " ";
@@ -485,7 +496,7 @@ void PPU::fetch_objects() {
 			obj.height = height;
 			obj.render_width = render_width;
 			obj.render_height = render_height;
-			obj.line_in_sprite = line_in_sprite;
+			obj.line_in_sprite = obj_interlacing ? (line_in_sprite * 2 + field) : line_in_sprite;
 			if (object_buffer.size() >= MAX_OBJECTS) {
 				range_over = true;
 				break;
@@ -520,7 +531,7 @@ void PPU::render_obj_scanline(ObjectLayer& obj) {
 	fetch_objects();
 
 	for (auto& o : object_buffer) {
-		int x = hires_mode ? o.x_coordinate : (o.x_coordinate * 2);
+		int x = o.x_coordinate * 2;
 
 		int sprite_y = o.line_in_sprite;
 
@@ -721,17 +732,20 @@ void PPU::composite(std::array<Pixel, 512>& final_scanline) {
 	sub_default_pixel.colour_math = col.backdrop_colour_math_enabled;
 	sub_default_pixel.priority = 0;
 
+	bool has_bg2 = (bg_mode != 6);
+	bool has_bg3 = (bg_mode <= 1);
 	bool has_bg4 = (bg_mode == 0);
-
-	const int step = hires_mode ? 1 : 2;
-
+	const int step = 2;
+	
 	std::array<bool, 512> cm_window;
 	if (col.window1_enabled || col.window2_enabled) {
 		for (int dot = 0; dot < 512; dot += step) {
-			u16 screen_x = hires_mode ? dot : (dot >> 1);
+			u16 screen_x = dot >> 1;
 			cm_window[dot] = is_colour_math_window(screen_x);
 		}
 	}
+
+	Pixel prev_main = main_default_pixel;
 
 	for (int dot = 0; dot < 512; dot += step) {
 		Pixel* winner = nullptr;
@@ -745,8 +759,8 @@ void PPU::composite(std::array<Pixel, 512>& final_scanline) {
 		};
 
 		consider(bg1.main_screen, bg1.main_scanline[dot]);
-		consider(bg2.main_screen, bg2.main_scanline[dot]);
-		consider(bg3.main_screen, bg3.main_scanline[dot]);
+		if (has_bg2) consider(bg2.main_screen, bg2.main_scanline[dot]);
+		if (has_bg3) consider(bg3.main_screen, bg3.main_scanline[dot]);
 		if (has_bg4) { consider(bg4.main_screen, bg4.main_scanline[dot]); }
 		consider(obj.main_screen, obj.main_scanline[dot]);
 
@@ -758,29 +772,36 @@ void PPU::composite(std::array<Pixel, 512>& final_scanline) {
 		}
 		bool main_forced_blank = resolve_main_screen_px(main_screen_px, is_window);
 
-		if (!main_screen_px.colour_math) {
-			final_scanline[dot] = main_screen_px;
+		winner = nullptr;
+
+		consider(bg1.sub_screen, bg1.sub_scanline[dot]);
+		if (has_bg2) consider(bg2.sub_screen, bg2.sub_scanline[dot]);
+		if (has_bg3) consider(bg3.sub_screen, bg3.sub_scanline[dot]);
+		if (has_bg4) { consider(bg4.sub_screen, bg4.sub_scanline[dot]); }
+		consider(obj.sub_screen, obj.sub_scanline[dot]);
+
+		Pixel sub_screen_px = winner ? *winner : sub_default_pixel;
+		bool sub_is_backdrop = (winner == nullptr);
+
+		Pixel sub_shown = winner ? *winner : main_default_pixel;
+		resolve_sub_screen_px(sub_screen_px, is_window);
+
+		bool ignore_half = main_forced_blank || (col.addend && sub_is_backdrop);
+		Pixel result = colour_math(main_screen_px, sub_screen_px, ignore_half);
+
+		if (hires_mode) {
+			Pixel left = sub_shown;
+			left.colour_math = prev_main.colour_math;
+			Pixel operand = prev_main;
+			resolve_sub_screen_px(operand, is_window);
+			bool black = resolve_main_screen_px(left, is_window);
+			final_scanline[dot] = colour_math(left, operand, black);
 		} else {
-			winner = nullptr;
-
-			consider(bg1.sub_screen, bg1.sub_scanline[dot]);
-			consider(bg2.sub_screen, bg2.sub_scanline[dot]);
-			consider(bg3.sub_screen, bg3.sub_scanline[dot]);
-			if (has_bg4) { consider(bg4.sub_screen, bg4.sub_scanline[dot]); }
-			consider(obj.sub_screen, obj.sub_scanline[dot]);
-
-			Pixel sub_screen_px = winner ? *winner : sub_default_pixel;
-			bool sub_is_backdrop = (winner == nullptr);
-
-			resolve_sub_screen_px(sub_screen_px, is_window);
-
-			bool ignore_half = main_forced_blank || (col.addend && sub_is_backdrop);
-			final_scanline[dot] = colour_math(main_screen_px, sub_screen_px, ignore_half);
+			final_scanline[dot] = result;
 		}
 
-		if (!hires_mode) {
-			final_scanline[dot + 1] = final_scanline[dot];
-		}
+		final_scanline[dot + 1] = result;
+		prev_main = main_screen_px;
 	}
 }
 
@@ -917,8 +938,8 @@ void PPU::render_scanline() {
 	for (const auto& px : final_scanline) {
 		u32 rgba = convert_to_rgba(px.colour);
 
-		framebuffer[idx1] = rgba;
-		framebuffer[idx2] = rgba;
+		if (!screen_interlacing || !field) { framebuffer[idx1] = rgba; }
+		if (!screen_interlacing ||  field) { framebuffer[idx2] = rgba; }
 
 		idx1++;
 		idx2++;
@@ -1109,15 +1130,15 @@ u8 PPU::communication_read(SNESAddress addr) {
 	if (addr.offset == VMDATALREAD_ADDRESS) {
 		fetched = get_lo(vram.vram_latch);
 		if (vram.address_increment_mode == 0) {
-			vram.vram_latch = vram.data[remap_vmadd(vram.vmadd)];
-			vram.vmadd = (vram.vmadd + vram.address_increment) & 0x7FFF;
+			vram.vram_latch = vram.data[remap_vmadd(vram.vmadd) & 0x7FFF];
+			vram.vmadd += vram.address_increment;
 		}
 	}
 	if (addr.offset == VMDATAHREAD_ADDRESS) {
 		fetched = get_hi(vram.vram_latch);
 		if (vram.address_increment_mode == 1) {
-			vram.vram_latch = vram.data[remap_vmadd(vram.vmadd)];
-			vram.vmadd = (vram.vmadd + vram.address_increment) & 0x7FFF;
+			vram.vram_latch = vram.data[remap_vmadd(vram.vmadd) & 0x7FFF];
+			vram.vmadd += vram.address_increment;
 		}
 	}
 

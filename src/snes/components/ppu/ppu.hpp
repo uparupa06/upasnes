@@ -995,36 +995,34 @@ public:
 		}
 
 		if (addr.offset == VMADDL_ADDRESS || addr.offset == VMADDH_ADDRESS) {
-			vram.vram_latch = vram.data[remap_vmadd(vram.vmadd)];
+			vram.vram_latch = vram.data[remap_vmadd(vram.vmadd) & 0x7FFF];
 		}
 
-		if (vram_accessible()) {
-			if (addr.offset == VMDATAL_ADDRESS) {
-				u16 mapped_addr = remap_vmadd(vram.vmadd);
+		if (addr.offset == VMDATAL_ADDRESS) {
+			u16 mapped_addr = remap_vmadd(vram.vmadd) & 0x7FFF;
 
+			if (vram_accessible()) {
 				vram.data[mapped_addr] =
 					(get_hi(vram.data[mapped_addr]) << 8) | value;
-
-				if (vram.address_increment_mode == 0) {
-					vram.vmadd =
-						(vram.vmadd + vram.address_increment) & 0x7FFF;
-				}
-
 				invalidate_tile(mapped_addr);
 			}
 
-			if (addr.offset == VMDATAH_ADDRESS) {
-				u16 mapped_addr = remap_vmadd(vram.vmadd);
+			if (vram.address_increment_mode == 0) {
+				vram.vmadd += vram.address_increment;
+			}
+		}
 
+		if (addr.offset == VMDATAH_ADDRESS) {
+			u16 mapped_addr = remap_vmadd(vram.vmadd) & 0x7FFF;
+
+			if (vram_accessible()) {
 				vram.data[mapped_addr] =
 					(value << 8) | get_lo(vram.data[mapped_addr]);
-
-				if (vram.address_increment_mode == 1) {
-					vram.vmadd =
-						(vram.vmadd + vram.address_increment) & 0x7FFF;
-				}
-
 				invalidate_tile(mapped_addr);
+			}
+
+			if (vram.address_increment_mode == 1) {
+				vram.vmadd += vram.address_increment;
 			}
 		}
 
@@ -1147,8 +1145,6 @@ public:
 	}
 
 	u16 get_tile(BG& bg, int x, int y);
-
-	void push_pixel(BG& bg, Pixel px, int& dot);
 
 	void set_region(Region r) {
 		region_setting = r;
