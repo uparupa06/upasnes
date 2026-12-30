@@ -42,7 +42,7 @@ void Voice::decode_brr_block() {
 		if (shift <= 12) {
 			sample = (sample << shift) >> 1;
 		} else {
-			sample = (sample < 0) ? -2048 : 2048;
+			sample = (sample < 0) ? -2048 : 0;
 		}
 
 		switch(filter) {
@@ -68,7 +68,6 @@ void Voice::decode_brr_block() {
 
 		sample = std::clamp(sample, -32768, 32767);
 		sample = ((sample & 0x7FFF) ^ 0x4000) - 0x4000;
-		sample = sample & ~1;
 		
 		decoded_samples[i] = sample;
 		prev2 = prev1;
@@ -143,9 +142,10 @@ void Voice::calculate_envelope() {
 	
 	if (is_adsr || envelope_state == EnvelopeState::RELEASE) {
 		switch (envelope_state) {
-		case EnvelopeState::ATTACK:
-			if (fire(attack_rate)) {
-				envelope += attack_step;
+		case EnvelopeState::ATTACK: {
+			int rate = (adsr1 & 0x0F) * 2 + 1;
+			if (fire(rate)) {
+				envelope += (rate == 31) ? 1024 : 32;
 			}
 			if (envelope >= 0x7E0) {
 				envelope_state = EnvelopeState::DECAY;
@@ -154,17 +154,17 @@ void Voice::calculate_envelope() {
 				envelope = 0x7FF;
 			}
 			break;
+		}
 		case EnvelopeState::DECAY:
-			if (fire(decay_rate)) {
+			if (fire(((adsr1 >> 4) & 7) * 2 + 16)) {
 				envelope -= (((envelope - 1) >> 8) + 1);
 			}
-			if (envelope <= sustain_boundary) {
+			if ((envelope >> 8) == (adsr2 >> 5)) {
 				envelope_state = EnvelopeState::SUSTAIN;
-				envelope = sustain_boundary;
 			}
 			break;
 		case EnvelopeState::SUSTAIN:
-			if (fire(sustain_rate)) {
+			if (fire(adsr2 & 0x1F)) {
 				envelope -= (((envelope - 1) >> 8) + 1);
 			}
 			break;
@@ -239,9 +239,12 @@ void Voice::tick(Sample modulation, Sample noise) {
 	
 	u16 pitch = ((pitchr & 0x3F) << 8) | pitchl;
 	u32 step = pitch;
-	if (pitch_mod_enabled) {
-		i32 factor = (modulation >> 4) + 0x400;
+	if (pitch_mod_enabled && id != 0) {
+		i32 factor = (modulation >> 3) + 0x400;
 		step = (pitch * factor) >> 10;
+		if (step > 0x3FFF) {
+			step = 0x3FFF;
+		}
 	}
 	pitch_counter += step;
 	//std::cout << "VOICE PITCH COUNTER " << pitch_counter << "\n";

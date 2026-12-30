@@ -80,14 +80,13 @@ StereoSample SDSP::output() {
 }
 
 void SDSP::update_noise() {
-	if (noise_counter == 0) {
-		noise_counter = envelope_period_table[noise_frequency];
+	rate_counter = rate_counter ? rate_counter - 1 : ENVELOPE_COUNTER_RANGE - 1;
+
+	if (noise_frequency != 0 && (rate_counter + envelope_offset_table[noise_frequency]) % envelope_period_table[noise_frequency] == 0) {
 		u8 bit0 = noise_lfsr & 1;
 		u8 bit1 = (noise_lfsr >> 1) & 1;
 
-		noise_lfsr = (noise_lfsr >> 1) | ((bit0 ^ bit1) << 14);
-	} else {
-		noise_counter--;
+		noise_lfsr =  (noise_lfsr >> 1) | ((bit0 ^ bit1) << 14);
 	}
 
 	noise_sample = (noise_lfsr & 0x4000)

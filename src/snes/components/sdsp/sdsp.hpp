@@ -112,32 +112,8 @@ public:
 	bool fire(int rate);
 
 	void reset_adsr_gain() {
-		is_adsr = adsr1 & 0x80;
-
-		if (is_adsr) {
-			// ADSR
-			envelope_state = EnvelopeState::ATTACK;
-			envelope = 0;
-
-			int n;
-			n = adsr1 & 0xF;
-			attack_rate = (n * 2) + 1;
-			attack_step = (attack_rate == 31) ? 1024 : 32;
-
-			n = (adsr1 >> 4) & 0x7;
-			decay_rate = (n * 2) + 16;
-
-			sustain_rate = adsr2 & 0x1F;
-			n = (adsr2 >> 5) & 0x7;
-			sustain_boundary = n * 0x100;
-
-		} else {
-			gain_mode = (gain >> 5) & 0x03;
-			gain_value = gain & 0x1F;
-
-			envelope_state = EnvelopeState::DIRECT;
-			envelope = 0x0;
-		}
+		envelope = 0;
+		envelope_state = EnvelopeState::ATTACK;
 	}
 
 	void key_on(u8 dir) {
@@ -213,7 +189,7 @@ public:
 	Sample gauss_interpolate();
 	
 	Sample modulation_output() const {
-		return outx;
+		return active ? final_sample : 0;
 	}
 
 	void tick(Sample modulation = 0, Sample noise = 0);
@@ -490,14 +466,11 @@ public:
 	}
 
 	void process_koff() {
-		if (koff_pending == 0) {
-			return;
-		}
-
+		u8 off = koff | koff_pending;
+		koff_pending = 0;
 		for (int v = 0; v < 8; v++) {
-			if (koff_pending & (1 << v)) {
+			if (off & (1 << v)) {
 				voices[v].release();
-				koff_pending = koff_pending & ~(1 << v);
 			}
 		}
 	}
@@ -634,7 +607,7 @@ private:
 	AudioBuffer audio_buffer;
 
 	u16 noise_lfsr = 0x7FFF;
-	u32 noise_counter = 0;
+	u32 rate_counter = 0;
 	Sample noise_sample = 0;
 
 	u16 echo_index = 0;
