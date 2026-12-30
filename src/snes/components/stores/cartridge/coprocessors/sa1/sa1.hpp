@@ -159,6 +159,7 @@ public:
 		waiting = false;
 		nmi_line = false;
 		BufferOpCode = read(CRV);
+		first_tick = true;
 	}
 
 	// Internal SA-1 reads/writes
@@ -304,6 +305,10 @@ public:
 
 	void tick_component() override {
 		if (!snes_to_sa1_reset && !snes_to_sa1_wait) {
+			if (first_tick) {
+				log_sa1();
+				first_tick = false;
+			}
 			tick_cpu();
 		} else {
 			cycle += 2;
@@ -317,6 +322,12 @@ public:
 	// NEED TO FILL THESE IN EVENTUALLY
 	bool irq_asserted() override {
 		return (snes_irq && snes_irq_enable) || (timer_irq && timer_irq_enable) || (dma_irq && dma_irq_enable);
+	}
+
+	void log_sa1();
+
+	void on_instruction_start() override {
+		log_sa1();
 	}
 
 	// sa1.cpp
@@ -1106,4 +1117,8 @@ private:
 	}
 
 	Ricoh5A22* cpu = nullptr;
+
+	bool first_tick = true;
+	int executed = 0;
+	std::vector<u8> emulation_mode_executed {};
 };

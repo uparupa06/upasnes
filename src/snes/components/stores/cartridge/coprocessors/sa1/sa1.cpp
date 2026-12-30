@@ -1,5 +1,80 @@
+#include <iomanip>
+#include <algorithm>
+#include <cstdlib>
 #include "sa1.hpp"
 #include "ricoh_5a22.hpp"
+#include "ricoh_5a22_opcode_info.hpp"
+#include "logging_options.hpp"
+
+constexpr int LOG_EMULATION_MODE = false;
+
+void SA1::log_sa1() {
+	if constexpr (LOG_EMULATION_MODE) {
+		if (instruction_cycle == 0 && BufferOpCode < 256 && regs.emulation_mode) {
+			if (std::find(emulation_mode_executed.begin(), emulation_mode_executed.end(), BufferOpCode) == emulation_mode_executed.end()) {
+				emulation_mode_executed.push_back(BufferOpCode);
+				std::cout << "EMULATION MODE " << std::uppercase << std::setw(2) << std::setfill('0') << static_cast<int>(BufferOpCode) << "\n";
+			}
+		}
+	}
+	if constexpr (SHOW_SA1_LOGS) {
+		if (instruction_cycle == 0) {
+			executed++;
+		}
+		if (instruction_cycle == 0 && BufferOpCode < 256) {
+			if (executed >= 12) {
+				executed = 0;
+			}
+			const OpCodeInfo& info = ricoh_5a22_opcode_info[BufferOpCode];
+			std::cout << "[SA1] ";
+			std::cout <<
+			 std::hex << std::uppercase << std::setw(2) << std::setfill('0') << static_cast<int>(regs.PB) << ":" <<
+			 std::hex << std::uppercase << std::setw(4) << std::setfill('0') << static_cast<int>(regs.PC) << " ";
+			std::cout << info.mnemonic;
+			SizeType size_type = info.size_type;
+
+			if (regs.PB == 0x00 && regs.PC == 0x000B) {
+				std::abort();
+			}
+
+			bool flag = false;
+			switch(size_type) {
+			case SizeType::Fixed:      flag = false;        break;
+			case SizeType::MDependent: flag = get_flag_M(); break;
+			case SizeType::XDependent: flag = get_flag_X(); break;
+			}
+
+			int size = flag ? info.size_when_set : info.size_when_clear;
+
+			u16 trace_pc = regs.PC;
+			u8 trace_pb = regs.PB;
+
+			for (int i = 0; i < size - 1; i++) {
+				trace_pc++;
+				u8 operand = read((trace_pb << 16) | trace_pc);
+				std::cout << " " << std::hex << std::uppercase << std::setw(2) << std::setfill('0') << static_cast<int>(operand);
+			}
+			
+			std::cout
+			    << "  "
+			    << "A:"  << std::setw(4) << std::setfill('0') << std::hex << std::uppercase << regs.A
+			    << " "
+			    << "X:"  << std::setw(4) << std::setfill('0') << regs.X
+			    << " "
+			    << "Y:"  << std::setw(4) << std::setfill('0') << regs.Y
+			    << " "
+			    << "S:"  << std::setw(4) << std::setfill('0') << regs.S
+			    << " "
+			    << "D:"  << std::setw(4) << std::setfill('0') << regs.D
+			    << " "
+			    << "DB:" << std::setw(2) << std::setfill('0') << static_cast<int>(regs.DB)
+			    << " "
+			    << "P:"  << std::setw(2) << std::setfill('0') << static_cast<int>(regs.P);
+
+			std::cout << '\n';
+		}
+	}
+}
 
 SNESAddress SA1::map_bwram_block(SNESAddress addr, bool is_snes) {
 	u8 block = 0;
@@ -249,7 +324,7 @@ void SA1::write_full_bwram(SNESAddress addr, u8 value, bool is_snes) {
 	u8 bank = addr.bank & 3;
 	u32 index = addr.offset + (0x10000) * bank; 
 	
-	bool this_write_enable = is_snes ? snes_bwram_write_enable : sa1_bwram_write_enable;
+	bool this_write_enable = snes_bwram_write_enable || sa1_bwram_write_enable;
 	bool allow_write = this_write_enable || (index >= (256u << write_protected_area_size));
 
 	if (allow_write) {
