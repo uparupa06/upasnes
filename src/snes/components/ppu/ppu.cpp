@@ -206,7 +206,13 @@ void PPU::render_oam_view() {
 	}
 }
 
-void PPU::push_pixel(BG& bg, const Pixel& px, int& dot, bool native_hires) {
+inline Pixel blend(const Pixel& a, const Pixel& b) {
+	Pixel c = a;
+	c.colour = ((a.colour & 0x7BDE) >> 1) + ((b.colour & 0x7BDE) >> 1) + (a.colour & b.colour & 0x0421);
+	return c;
+}
+
+void PPU::push_pixel(BG& bg, const Pixel& px, int& dot, bool native_hires, bool pseudo_hires) {
 	if (native_hires) {
 		auto& line = (dot & 1) ? bg.main_scanline : bg.sub_scanline;
 		line[dot & ~1] = px;
@@ -269,7 +275,7 @@ void PPU::render_bg_scanline(BG& bg) {
 
 		if (bg_mode == 7) {
 			fetched_pixel = fetch_mode7_pixel(bg, xcounter);
-			push_pixel(bg, fetched_pixel, dot, false);
+			push_pixel(bg, fetched_pixel, dot, false, false);
 		} else {
 			int hofs_x, hofs_y;
 			if (bg.mosaic) {
@@ -401,7 +407,7 @@ void PPU::render_bg_scanline(BG& bg) {
 				px.transparent = (colour == 0);
 				px.colour = snes_colour;
 			
-				push_pixel(bg, px, dot, native_hires);
+				push_pixel(bg, px, dot, native_hires, pseudo_hires_mode);
 
 				sub_px++;
 			}
@@ -747,6 +753,9 @@ void PPU::composite(std::array<Pixel, 512>& final_scanline) {
 
 	Pixel prev_main = main_default_pixel;
 
+	const bool native_hires = (bg_mode == 5 || bg_mode == 6);
+	const bool simulate_pseudo_hires = pseudo_hires_mode && !native_hires;
+
 	for (int dot = 0; dot < 512; dot += step) {
 		Pixel* winner = nullptr;
 
@@ -795,12 +804,22 @@ void PPU::composite(std::array<Pixel, 512>& final_scanline) {
 			Pixel operand = prev_main;
 			resolve_sub_screen_px(operand, is_window);
 			bool black = resolve_main_screen_px(left, is_window);
-			final_scanline[dot] = colour_math(left, operand, black);
+			Pixel left_result = colour_math(left, operand, black);
+
+			if (simulate_pseudo_hires) {
+				Pixel mixed = result;
+				mixed.colour = blend(left_result, result).colour;
+				final_scanline[dot] = mixed;
+				final_scanline[dot + 1] = mixed;
+			} else {
+				final_scanline[dot] = left_result;
+				final_scanline[dot + 1] = result;
+			}
 		} else {
 			final_scanline[dot] = result;
+			final_scanline[dot + 1] = result;
 		}
 
-		final_scanline[dot + 1] = result;
 		prev_main = main_screen_px;
 	}
 }

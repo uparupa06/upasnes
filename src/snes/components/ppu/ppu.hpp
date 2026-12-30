@@ -143,7 +143,7 @@ public:
 	Pixel fetch_bg_pixel(BG& bg, u16 screen_x);
 	Pixel fetch_mode7_pixel(BG& bg, u16 screen_x);
 	void fetch_objects();
-	void push_pixel(BG& bg, const Pixel& px, int& dot, bool native_hires);
+	void push_pixel(BG& bg, const Pixel& px, int& dot, bool native_hires, bool pseudo_hires = false);
 	void render_bg_scanline(BG& bg);
 	void render_obj_scanline(ObjectLayer& obj);
 	void render_scanline();
