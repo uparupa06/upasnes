@@ -635,6 +635,10 @@ public:
 		has_st011 = true;
 	}
 
+	void set_is_mario_paint(bool mario_paint) {
+		this->mario_paint = mario_paint;
+	}
+
 private:
 	i64* cpu_cycle = nullptr;
 	DMAChannel channels[8] {};
@@ -649,4 +653,6 @@ private:
 
 	GPDMA gpdma;
 	HDMA hdma;
+
+	bool mario_paint = false;
 };

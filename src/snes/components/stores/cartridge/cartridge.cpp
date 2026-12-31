@@ -27,8 +27,25 @@ constexpr HardwareDatabaseEntry BuildDatabaseEntry(u8 gc0 = 0, u8 gc1 = 0, u8 gc
 	return hde;
 }
 
+constexpr HardwareDatabaseEntry BuildPeripheralEntry(u8 gc0 = 0, u8 gc1 = 0, u8 gc2 = 0, u8 gc3 = 0, u16 checksum = 0, u16 complement = 0, Peripheral peripheral = Peripheral::None, bool is_mario_paint = false) {
+	HardwareDatabaseEntry hde;
+
+	hde.game_code[0] = gc0;
+	hde.game_code[1] = gc1;
+	hde.game_code[2] = gc2;
+	hde.game_code[3] = gc3;
+
+	hde.checksum = checksum;
+	hde.complement = complement;
+
+	hde.peripheral = peripheral;
+	hde.is_mario_paint = is_mario_paint;
+
+	return hde;
+}
+
 // (Game code) (Checksum) (Complement)
-constexpr std::array<HardwareDatabaseEntry, 36> hardware_database_entries = {
+constexpr std::array<HardwareDatabaseEntry, 38> hardware_database_entries = {
 	// SuperFX MARIO Games
 	/* Star Fox */                                      BuildDatabaseEntry(0xFF, 0xFF, 0xFF, 0xFF, 0xAB12, 0x54ED, Coprocessor::SuperFX, DSPRevision::None, SuperFXRevision::MARIO, SA1Revision::None, SDD1Revision::None),
 	/* Star Fox (Competitive Edition)*/                 BuildDatabaseEntry(0xFF, 0xFF, 0xFF, 0xFF, 0xAEA1, 0x515E, Coprocessor::SuperFX, DSPRevision::None, SuperFXRevision::MARIO, SA1Revision::None, SDD1Revision::None),
@@ -86,7 +103,11 @@ constexpr std::array<HardwareDatabaseEntry, 36> hardware_database_entries = {
 	/* Hayazashi Nidan Morita Shogi */                  BuildDatabaseEntry(0x00, 0x00, 0x00, 0x00, 0xAEA7, 0x5158, Coprocessor::DSP, DSPRevision::ST011, SuperFXRevision::None, SA1Revision::None, SDD1Revision::None),
 
 	// ST018 Games
-	/* Hayazashi Nidan Morita Shogi 2 */                BuildDatabaseEntry(0x41, 0x32, 0x4D, 0x4A, 0xDE70, 0x218F, Coprocessor::DSP, DSPRevision::ST018, SuperFXRevision::None, SA1Revision::None, SDD1Revision::None)
+	/* Hayazashi Nidan Morita Shogi 2 */                BuildDatabaseEntry(0x41, 0x32, 0x4D, 0x4A, 0xDE70, 0x218F, Coprocessor::DSP, DSPRevision::ST018, SuperFXRevision::None, SA1Revision::None, SDD1Revision::None),
+
+	// SNES Mouse Games
+	/* Mario Paint */                                   BuildPeripheralEntry(0xD0, 0x04, 0x22, 0x0E, 0x4B9E, 0xB461, Peripheral::SNESMouse, true),
+	/* ACME Animation Factory (Europe) */				BuildPeripheralEntry(0x41, 0x43, 0x4D, 0x50, 0xAEB5, 0x514A, Peripheral::SNESMouseOptional, false)
 };
 
 const HardwareDatabaseEntry* find_hardware_database_entry(const CartridgeHeader& h) {
@@ -155,6 +176,17 @@ void detect_sa1_revision(CartridgeHeader& h, const std::vector<u8>& rom, Cartrid
 void detect_sdd1_revision(CartridgeHeader& h, const std::vector<u8>& rom, CartridgeHardware& hardware) {
 	hardware.sdd1_revision = SDD1Revision::SDD1;	
 	// Same thing here!
+}
+
+Peripheral Cartridge::detect_peripheral() {
+	Peripheral peripheral = Peripheral::None;
+
+	if (const auto* entry = find_hardware_database_entry(header)) {
+		peripheral = entry->peripheral;
+		is_mario_paint = entry->is_mario_paint;
+	}
+
+	return peripheral;
 }
 
 void detect_hardware(CartridgeHeader& h, CartridgeHardware& hardware, const std::vector<u8>& rom) {
@@ -501,6 +533,10 @@ void Cartridge::turn_subcycle_accuracy_off() {
 	ricoh_5a22->turn_subcycle_accuracy_off();
 }
 
-void Cartridge::turn_mouse_support_on() {
-	ricoh_5a22->turn_mouse_support_on();
+void Cartridge::turn_mouse_support_on(bool is_optional_mouse) {
+	ricoh_5a22->turn_mouse_support_on(is_optional_mouse);
+}
+
+void Cartridge::set_cpu_mario_paint() {
+	ricoh_5a22->set_is_mario_paint(true);
 }

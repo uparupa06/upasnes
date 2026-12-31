@@ -176,7 +176,7 @@ void DMA::tick_gpdma() {
 						gpdma.state = GPDMAState::End;
 					}
 				} else {
-					gpdma.cycle = 4;
+					gpdma.cycle = mario_paint ? 8 : 4; // Don't know why yet, it just works
 					gpdma.state = GPDMAState::TransferByte;
 				}
 				break;

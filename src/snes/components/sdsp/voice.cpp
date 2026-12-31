@@ -92,6 +92,8 @@ void Voice::advance_brr_address() {
 	if (end_flag) {
 		endx_flag = true;
 		if (loop_flag) {
+			u16 directory_entry = (directory + srcn * 4) & 0xFFFF;
+			loop_brr_address = (mem_read(directory_entry + 3) << 8) | mem_read(directory_entry + 2);
 			current_brr_address = loop_brr_address;
 		} else {
 			envelope = 0;

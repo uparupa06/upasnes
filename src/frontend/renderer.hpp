@@ -137,7 +137,7 @@ public:
 	}
 
 	u8 get_joypad(u16 offset) {
-		if (mouse) {
+		if (has_mouse()) {
 			if (offset == JOY1L_ADDRESS) {
 				return (right_button << 7) | (left_button << 6) | (sensitivity << 4) | 0x01;
 			}
@@ -397,7 +397,12 @@ public:
 
 			    case SDL_EVENT_KEY_DOWN:
 			    	if (mouse && !event.key.repeat && event.key.scancode == SDL_SCANCODE_F10) {
-			    		set_mouse_captured(!mouse_captured);
+			    		if (is_optional_mouse) {
+			    			mouse_toggle = !mouse_toggle;
+			    			set_mouse_captured(mouse_toggle);
+			    		} else {
+			    			set_mouse_captured(!mouse_captured);
+			    		}
 			    	} else if (mouse && !event.key.repeat && event.key.scancode == SDL_SCANCODE_F11) {
 			    		sensitivity++;
 			    		if (sensitivity > 2) {
@@ -448,7 +453,7 @@ public:
 				    }
 				    break;
 				case SDL_EVENT_MOUSE_BUTTON_DOWN:
-					if (!mouse || event.button.windowID != SDL_GetWindowID(window)) {
+					if (!has_mouse() || event.button.windowID != SDL_GetWindowID(window)) {
 						break;
 					}
 					if (!mouse_captured) {
@@ -551,9 +556,12 @@ public:
 
 	std::vector<u32> framebuffer;
 
-	void turn_mouse_support_on() {
+	void turn_mouse_support_on(bool is_optional_mouse) {
 		mouse = true;
-		set_mouse_captured(true);
+		this->is_optional_mouse = is_optional_mouse;
+		if (!is_optional_mouse) {
+			set_mouse_captured(true);
+		}
 	}
 
 	void set_mouse_captured(bool captured) {
@@ -573,7 +581,7 @@ public:
 	}
 
 	bool has_mouse() {
-		return mouse;
+		return mouse && (!is_optional_mouse || (is_optional_mouse && mouse_toggle));
 	}
 
 	u16 get_mouse_msb() {
@@ -646,5 +654,7 @@ private:
 	float mouse_dx = 0;
 	float mouse_dy = 0;
 	u8 sensitivity = 0;
+	bool is_optional_mouse = false;
+	bool mouse_toggle = false;
 };
 

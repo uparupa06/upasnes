@@ -73,6 +73,11 @@ StereoSample SDSP::output() {
 	left = left ^ 0xFFFF;
 	right = right ^ 0xFFFF;
 
+	if (mute_all) {
+		left = 0;
+		right = 0;
+	}
+
 	return {
 		(i16)left,
 		(i16)right

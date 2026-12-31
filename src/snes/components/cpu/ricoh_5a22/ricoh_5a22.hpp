@@ -118,10 +118,10 @@ public:
 			u8 value = mregs.RDNMI;
 			mregs.RDNMI = mregs.RDNMI & 0x7F;
 			nmi_line = false;
-			return value;
+			return value | 2u;
 		}
 		if (addr.offset == TIMEUP_ADDRESS) {
-			u8 value = mregs.TIMEUP;
+			u8 value = (mregs.TIMEUP & 0x80) | (get_open_bus() & 0x7F);
 			mregs.TIMEUP = mregs.TIMEUP & 0x7F;
 			hv_irq_pending = false;
 			return value;
@@ -148,6 +148,7 @@ public:
 
 		// Miscellaneous
 		if (addr.offset == JOYSER0_ADDRESS) {
+			update_joyser_for_mouse();
 			u8 data1;
 			if (joyser.strobe) {
 				data1 = renderer->has_mouse() ? 0 : ((get_controller_word(1) >> 15) & 1);
@@ -157,10 +158,10 @@ public:
 			} else {
 				data1 = 1;
 			}
-			u8 data2 = 1;
-			return (get_open_bus() & 0xFC) | (data2 << 1) | data1;
+			return (get_open_bus() & 0xFC) | data1;
 		}
 		if (addr.offset == JOYSER1_ADDRESS) {
+			update_joyser_for_mouse();
 			u8 data1;
 			if (joyser.strobe) {
 				data1 = (get_controller_word(2) >> 15 & 1);
@@ -170,11 +171,10 @@ public:
 			} else {
 				data1 = 1;
 			}
-			u8 data2 = 1;
-			return (get_open_bus() & 0xE0) | 0x1C | (data2 << 1) | data1;
+			return (get_open_bus() & 0xE0) | 0x1C | data1;
 		}
 
-		return 0x00;
+		return get_open_bus();
 	}
 
 	void set_fastrom_from_bus(bool fastrom_enabled);
@@ -277,6 +277,7 @@ public:
 		}
 
 		if (addr.offset == JOYSER0_ADDRESS) {
+			update_joyser_for_mouse();
 			bool new_strobe = value & 1;
 			if (new_strobe) {
 				if (!renderer->has_mouse()) {
@@ -296,6 +297,7 @@ public:
 	}
 
 	void auto_joypad_read() {
+		update_joyser_for_mouse();
 		joyser.port1.shift = renderer->has_mouse() ? renderer->peek_mouse_report() : get_controller_word(1);
 	    joyser.port1.bits_read = 16;
 	    joyser.port2.shift = get_controller_word(2);
@@ -366,6 +368,7 @@ public:
 	u8 get_open_bus();
 
 	u16 get_controller_word(int port) {
+		update_joyser_for_mouse();
 		if (!renderer) {
 			return 0xFFFF;
 		}
@@ -399,11 +402,20 @@ public:
 	
 	void turn_subcycle_accuracy_off();
 
-	void turn_mouse_support_on() {
-		renderer->turn_mouse_support_on();
-		joyser.port1.length = 32;
-		joyser.port1.bits_read = 32;
+	void turn_mouse_support_on(bool is_optional_mouse) {
+		this->is_optional_mouse = is_optional_mouse;
+		mouse_support = true;
+		renderer->turn_mouse_support_on(is_optional_mouse);
 	}
+
+	void update_joyser_for_mouse() {
+		if (!mouse_support) {
+			return;
+		}
+		joyser.port1.length = renderer->has_mouse() ? 32 : 16;
+	}
+
+	void set_is_mario_paint(bool is_mario_paint);
 
 private:
 
@@ -435,4 +447,8 @@ private:
 	std::vector<u8> emulation_mode_executed {}; // Seeing which emulation mode instructions actually get executed
 
 	Serial joyser;
+
+	bool is_optional_mouse = false;
+	bool mouse_support = false;
+	bool is_mario_paint = false;
 };

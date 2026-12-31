@@ -242,3 +242,7 @@ void Ricoh5A22::turn_subcycle_accuracy_off() {
 	ricoh_half_cycles = false;
 	bus->turn_spc_700_subcycle_accuracy_off();
 }
+
+void Ricoh5A22::set_is_mario_paint(bool is_mario_paint) {
+	dma->set_is_mario_paint(is_mario_paint);
+}

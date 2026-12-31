@@ -28,6 +28,12 @@ enum class Coprocessor {
 	SDD1
 };
 
+enum class Peripheral {
+	None,
+	SNESMouse,
+	SNESMouseOptional
+};
+
 struct HardwareDatabaseEntry {
 	std::array<u8, 4> game_code {};
 	Coprocessor coprocessor;
@@ -39,6 +45,9 @@ struct HardwareDatabaseEntry {
 	SuperFXRevision superfx_revision = SuperFXRevision::None;
 	SA1Revision sa1_revision = SA1Revision::None;
 	SDD1Revision sdd1_revision = SDD1Revision::None;
+
+	Peripheral peripheral = Peripheral::None;
+	bool is_mario_paint = false;
 };
 
 struct CartridgeHardware {
@@ -48,6 +57,7 @@ struct CartridgeHardware {
 	SuperFXRevision superfx_revision = SuperFXRevision::None;
 	SA1Revision sa1_revision = SA1Revision::None;
 	SDD1Revision sdd1_revision = SDD1Revision::None;
+	Peripheral peripheral = Peripheral::None;
 
 	bool has_ram = false;
 	bool has_battery = false;
@@ -376,7 +386,8 @@ public:
 		is_fastrom_cartridge = (header.map_mode & 0x10) != 0;
 		
 		is_rendering_ranger_r2 = detect_rendering_ranger_r2();
-		is_mario_paint = detect_mario_paint();
+		
+		hardware.peripheral = detect_peripheral();
 
 		std::cout << header.title << "\n";
 
@@ -391,11 +402,7 @@ public:
 		        header.game_code[2] == 0x43 &&  header.game_code[3] == 0x4a;
 	}
 
-	bool detect_mario_paint() {
-		return header.maker_code[0] == 0xE6 && header.maker_code[1] == 0x68 &&
-		        header.game_code[0] == 0xD0 &&  header.game_code[1] == 0x04 &&
-		        header.game_code[2] == 0x22 &&  header.game_code[3] == 0x0E;	
-	}
+	Peripheral detect_peripheral();
 
 	void connect_cpu(Ricoh5A22* cpu) {
 		ricoh_5a22 = cpu;
@@ -406,9 +413,13 @@ public:
 	    if (hardware.coprocessor == Coprocessor::SA1 || (!is_rendering_ranger_r2 && !HALF_CYCLES)) {
 			turn_subcycle_accuracy_off();
 	    }
-	    if (is_mario_paint) {
-	    	turn_mouse_support_on();
+	    if (hardware.peripheral == Peripheral::SNESMouse || hardware.peripheral == Peripheral::SNESMouseOptional) {
+	    	turn_mouse_support_on(hardware.peripheral == Peripheral::SNESMouseOptional);
 	    }
+	    if (is_mario_paint) {
+	    	set_cpu_mario_paint();
+	    }
+
 	}
 
 	void copy_rom_to_sa1() {
@@ -469,6 +480,19 @@ public:
 			std::cout << "Super FX rev:    "
 			          << superfx_revision_to_string(hardware.superfx_revision)
 			          << '\n';
+			break;
+
+		default:
+			break;
+		}
+
+		switch (hardware.peripheral) {
+		case Peripheral::SNESMouse:
+			std::cout << "Peripheral:      SNES Mouse\n";
+			break;
+
+		case Peripheral::SNESMouseOptional:
+			std::cout << "Peripheral:      SNES Mouse (Optional)\n";
 			break;
 
 		default:
@@ -564,8 +588,9 @@ public:
 	}
 
 	void turn_subcycle_accuracy_off();
-	void turn_mouse_support_on();
-
+	void turn_mouse_support_on(bool is_optional_mouse = false);
+	void set_cpu_mario_paint();
+	
 	bool has_st011() {
 		return hardware.coprocessor == Coprocessor::DSP && hardware.dsp_revision == DSPRevision::ST011;
 	}
@@ -579,6 +604,7 @@ private:
 	bool is_fastrom_cartridge = false;
 	bool fastrom_enabled = false;
 	bool is_rendering_ranger_r2 = false;
+	bool is_mouse_game = false;
 	bool is_mario_paint = false;
 
 	i64 penalty_value = 0;
