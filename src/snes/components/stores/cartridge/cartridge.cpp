@@ -45,7 +45,7 @@ constexpr HardwareDatabaseEntry BuildPeripheralEntry(u8 gc0 = 0, u8 gc1 = 0, u8 
 }
 
 // (Game code) (Checksum) (Complement)
-constexpr std::array<HardwareDatabaseEntry, 38> hardware_database_entries = {
+constexpr std::array<HardwareDatabaseEntry, 40> hardware_database_entries = {
 	// SuperFX MARIO Games
 	/* Star Fox */                                      BuildDatabaseEntry(0xFF, 0xFF, 0xFF, 0xFF, 0xAB12, 0x54ED, Coprocessor::SuperFX, DSPRevision::None, SuperFXRevision::MARIO, SA1Revision::None, SDD1Revision::None),
 	/* Star Fox (Competitive Edition)*/                 BuildDatabaseEntry(0xFF, 0xFF, 0xFF, 0xFF, 0xAEA1, 0x515E, Coprocessor::SuperFX, DSPRevision::None, SuperFXRevision::MARIO, SA1Revision::None, SDD1Revision::None),
@@ -84,7 +84,8 @@ constexpr std::array<HardwareDatabaseEntry, 38> hardware_database_entries = {
 	/* Super Mario Kart (DSP-1 Version) */              BuildDatabaseEntry(0x00, 0x00, 0x00, 0x00, 0xEB44, 0x14BB, Coprocessor::DSP, DSPRevision::DSP1, SuperFXRevision::None, SA1Revision::None, SDD1Revision::None),
 
 	// DSP-1B Games 
-	/* Ballz 3D, 3 Jigen Kakutou Ballz */               BuildDatabaseEntry(0x41, 0x42, 0x5A, 0x45, 0x155E, 0xEAA1, Coprocessor::DSP, DSPRevision::DSP1B, SuperFXRevision::None, SA1Revision::None, SDD1Revision::None),
+	/* Ballz 3D */                                      BuildDatabaseEntry(0x41, 0x42, 0x5A, 0x45, 0x155E, 0xEAA1, Coprocessor::DSP, DSPRevision::DSP1B, SuperFXRevision::None, SA1Revision::None, SDD1Revision::None),
+	/* 3 Jigen Kakutou Ballz */                         BuildDatabaseEntry(0x41, 0x42, 0x5A, 0x4a, 0xC0BB, 0x3F44, Coprocessor::DSP, DSPRevision::DSP1B, SuperFXRevision::None, SA1Revision::None, SDD1Revision::None),
 	/* Super Mario Kart (DSP-1B Version) */             BuildDatabaseEntry(0x00, 0x00, 0x00, 0x00, 0x8A23, 0x75DC, Coprocessor::DSP, DSPRevision::DSP1B, SuperFXRevision::None, SA1Revision::None, SDD1Revision::None),
 
 	// DSP-2 Games
@@ -107,7 +108,9 @@ constexpr std::array<HardwareDatabaseEntry, 38> hardware_database_entries = {
 
 	// SNES Mouse Games
 	/* Mario Paint */                                   BuildPeripheralEntry(0xD0, 0x04, 0x22, 0x0E, 0x4B9E, 0xB461, Peripheral::SNESMouse, true),
-	/* ACME Animation Factory (Europe) */				BuildPeripheralEntry(0x41, 0x43, 0x4D, 0x50, 0xAEB5, 0x514A, Peripheral::SNESMouseOptional, false)
+	/* ACME Animation Factory (Europe) */				BuildPeripheralEntry(0x41, 0x43, 0x4D, 0x50, 0xAEB5, 0x514A, Peripheral::SNESMouseOptional, false),
+	/* ACME Animation Factory (USA) */				    BuildPeripheralEntry(0x41, 0x43, 0x4D, 0x45, 0xAEA9, 0x5156, Peripheral::SNESMouseOptional, false),
+
 };
 
 const HardwareDatabaseEntry* find_hardware_database_entry(const CartridgeHeader& h) {

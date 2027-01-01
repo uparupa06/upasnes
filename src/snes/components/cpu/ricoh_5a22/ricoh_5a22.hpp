@@ -115,10 +115,10 @@ public:
 
 		// Interrupt handling
 		if (addr.offset == RDNMI_ADDRESS) {
-			u8 value = mregs.RDNMI;
+			u8 value = (mregs.RDNMI & 0x80) | (get_open_bus() & 0x70) | 0x02;
 			mregs.RDNMI = mregs.RDNMI & 0x7F;
 			nmi_line = false;
-			return value | 2u;
+			return value;
 		}
 		if (addr.offset == TIMEUP_ADDRESS) {
 			u8 value = (mregs.TIMEUP & 0x80) | (get_open_bus() & 0x7F);
@@ -135,7 +135,7 @@ public:
 			} else {
 				mregs.HVBJOY = mregs.HVBJOY & ~1;
 			}
-			return mregs.HVBJOY;
+			return (mregs.HVBJOY & 0xC1) | (get_open_bus() & 0x3E);
 		}
 		
 		if (addr.offset == JOY1L_ADDRESS || addr.offset == JOY1H_ADDRESS || addr.offset == JOY2L_ADDRESS || addr.offset == JOY2H_ADDRESS ) {
